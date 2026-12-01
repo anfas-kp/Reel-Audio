@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ml">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KathaVoice — Malayalam Storytelling Reel Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Malayalam:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="studio-shell">
+      <header class="studio-header">
+            <div class="brand">
+          <span class="tally-dot" aria-hidden="true"></span>
+          <div>
+            <h1>KathaVoice</h1>
+            <p class="subtitle">Malayalam &amp; English storytelling voice-over studio</p>
+          </div>
+        </div>
+        <div id="server-status" class="status-pill" aria-live="polite">
+          Checking server…
+        </div>
+      </header>
+
+      <nav class="session-tabs" aria-label="Studio sessions">
+        <button
+          type="button"
+          id="tab-studio"
+          class="session-tab active"
+          aria-selected="true"
+        >
+          Story Studio
+        </button>
+        <button
+          type="button"
+          id="tab-clone"
+          class="session-tab"
+          aria-selected="false"
+        >
+          Voice Cloning Lab
+          <span id="custom-voice-count" class="tab-badge hidden">0</span>
+        </button>
+      </nav>
+
+      <main class="studio-main" id="studio-session">
+        <section class="editor-panel" aria-labelledby="script-label">
+          <div class="panel-header">
+            <label id="script-label" for="script-input" class="panel-title">
+              Script &amp; acting cues (Malayalam / English)
+            </label>
+            <div class="sample-actions">
+              <button type="button" class="text-btn" id="load-default-btn">
+                Default line
+              </button>
+              <button type="button" class="text-btn" id="load-acceptance-btn">
+                Two-cue sample
+              </button>
+              <button type="button" class="text-btn" id="load-arc-btn">
+                Story arc
+              </button>
+              <button type="button" class="text-btn" id="load-english-btn">
+                English sample
+              </button>
+              <button
+                type="button"
+                class="text-btn accent-text-btn"
+                id="auto-direct-btn"
+                title="Use Gemini to suggest [acting cues] without changing your words"
+              >
+                Auto-direct cues
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="script-input"
+            class="script-editor"
+            rows="5"
+            spellcheck="false"
+            placeholder="Paste your Malayalam or English reel script here. Add acting directions in [square brackets]..."
+          >[softly, nostalgic] എല്ലാവരും ചിരിച്ചു... പക്ഷേ റഷീദ് ചിരിച്ചില്ല.</textarea>
+
+          <div class="cue-toolbar" aria-label="Insert acting cue">
+            <span class="toolbar-hint">Insert cue or pause:</span>
+            <div class="cue-chips">
+              <button type="button" class="cue-chip" data-cue="[softly, nostalgic]">
+                [softly, nostalgic]
+              </button>
+              <button type="button" class="cue-chip" data-cue="[emotional, aching]">
+                [emotional, aching]
+              </button>
+              <button
+                type="button"
+                class="cue-chip"
+                data-cue="[inspiring, rising conviction]"
+              >
+                [inspiring, rising conviction]
+              </button>
+              <button
+                type="button"
+                class="cue-chip"
+                data-cue="[goosebumps, hushed tension]"
+              >
+                [goosebumps, hushed tension]
+              </button>
+              <button
+                type="button"
+                class="cue-chip"
+                data-cue="[powerful speech, bold]"
+              >
+                [powerful speech, bold]
+              </button>
+              <button type="button" class="cue-chip" data-cue="[cheerful]">
+                [cheerful]
+              </button>
+              <button type="button" class="cue-chip" data-cue="[hesitant, softly]">
+                [hesitant, softly]
+              </button>
+              <button
+                type="button"
+                class="cue-chip"
+                data-cue="[quietly, holding back tears]"
+              >
+                [quietly, holding back tears]
+              </button>
+              <button type="button" class="cue-chip timing-chip" data-cue="[pause]">
+                [pause]
+              </button>
+              <button type="button" class="cue-chip timing-chip" data-cue="[sigh]">
+                [sigh]
+              </button>
+            </div>
+          </div>
+
+          <div class="parsed-preview" aria-live="polite">
+            <div class="parsed-preview-header">
+              <span>Silent direction &amp; arc breakdown</span>
+              <span id="segment-count" class="segment-count">1 beat</span>
+            </div>
+            <div id="parsed-segments" class="parsed-segments"></div>
+          </div>
+        </section>
+
+        <section class="controls-panel" aria-label="Narrator settings and generation">
+          <div class="select-grid select-grid-3">
+            <div class="field">
+              <label for="language-select">Language</label>
+              <select id="language-select">
+                <option value="auto" selected>Auto-detect (Malayalam / English)</option>
+                <option value="ml-IN">Malayalam (Kerala · ml-IN)</option>
+                <option value="en-IN">English (India · en-IN)</option>
+                <option value="en-US">English (US · en-US)</option>
+                <option value="en-GB">English (UK · en-GB)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="style-select">Voice style</label>
+              <select id="style-select">
+                <option value="calm" selected>Calm Narration (Default)</option>
+                <option value="emotional">Emotional Narration</option>
+                <option value="inspirational">Inspirational</option>
+                <option value="goosebump">Goosebump / Dramatic</option>
+                <option value="speech">Speech / Orator</option>
+                <option value="conversational">Conversational Reel</option>
+                <option value="poetic">Poetic / Nostalgic</option>
+                <option value="suspense">Mystery / Suspense</option>
+                <option value="witty">Witty / Sarcastic</option>
+                <option value="punchy">Fast Hook / Punchy</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="model-select">Gemini TTS model</label>
+              <select id="model-select">
+                <option value="gemini-3.8-flash-tts" selected>
+                  Gemini 3.8 Flash TTS (Recommended)
+                </option>
+                <option value="gemini-3.8-flash-lite-tts">
+                  Gemini 3.8 Flash-Lite TTS (Quota Fallback)
+                </option>
+                <option value="gemini-2.5-flash-preview-tts">
+                  Gemini 2.5 Flash Preview TTS
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="voice-picker-block">
+            <div class="voice-picker-header">
+              <span class="voice-picker-label">Narrator voice</span>
+              <button
+                type="button"
+                id="toggle-voice-list-btn"
+                class="text-btn"
+                aria-expanded="false"
+                aria-controls="voice-list-drawer"
+              >
+                Browse &amp; demo all 14 voices ▾
+              </button>
+            </div>
+
+            <div class="active-voice-card">
+              <div class="active-voice-info">
+                <strong id="active-voice-name">Charon (Warm Male Narrator)</strong>
+                <span id="active-voice-desc">
+                  Warm, calm, radio-steady male storytelling voice
+                </span>
+              </div>
+              <button
+                type="button"
+                id="active-voice-demo-btn"
+                class="demo-btn"
+                data-voice="Charon"
+              >
+                ▶ Demo
+              </button>
+            </div>
+
+            <div id="voice-list-drawer" class="voice-list-drawer hidden">
+              <div id="voice-list" class="voice-list" role="radiogroup" aria-label="Choose narrator voice"></div>
+            </div>
+
+            <div id="demo-error-box" class="demo-error-box hidden" role="alert">
+              <span id="demo-error-msg"></span>
+              <button type="button" id="demo-retry-btn" class="text-btn">
+                Retry demo
+              </button>
+            </div>
+
+            <input type="hidden" id="voice-select" value="Charon" />
+            <audio id="demo-audio-element" preload="none"></audio>
+          </div>
+
+          <div class="style-row">
+            <p id="style-hint" class="style-hint">
+              Warm, unhurried, intimate delivery like sharing a quiet memory with a friend.
+            </p>
+            <label class="polish-toggle">
+              <input type="checkbox" id="polish-toggle" checked />
+              <span>Reel loudness polish</span>
+            </label>
+          </div>
+
+          <button type="button" id="generate-btn" class="primary-btn">
+            <span class="btn-icon" aria-hidden="true">●</span>
+            <span id="generate-btn-label">Generate voice</span>
+          </button>
+
+          <div
+            id="progress-box"
+            class="progress-box hidden"
+            role="status"
+            aria-live="polite"
+          >
+            <div class="progress-top">
+              <span id="progress-stage">Parsing acting cues…</span>
+              <span id="progress-percent" class="mono">20%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div
+            id="error-box"
+            class="error-box hidden"
+            role="alert"
+            aria-live="assertive"
+          >
+            <div class="error-copy">
+              <strong>Voice generation paused</strong>
+              <p id="error-message"></p>
+            </div>
+            <button type="button" id="retry-btn" class="retry-btn">
+              Retry
+            </button>
+          </div>
+        </section>
+
+        <section
+          id="player-panel"
+          class="player-panel hidden"
+          aria-label="Generated voice-over player"
+        >
+          <div class="player-header">
+            <div>
+              <h2>Generated voice-over</h2>
+              <p id="player-meta" class="player-meta">
+                Single take · Warm male narrator · Kerala Malayalam
+              </p>
+            </div>
+            <span id="duration-badge" class="mono duration-badge">00:00</span>
+          </div>
+
+          <div class="waveform-bars" id="waveform-bars" aria-hidden="true"></div>
+
+          <div class="scrubber-row">
+            <span id="current-time" class="mono timecode">00:00</span>
+            <input
+              type="range"
+              id="seek-slider"
+              class="seek-slider"
+              min="0"
+              max="100"
+              value="0"
+              step="0.1"
+              aria-label="Audio playback position"
+            />
+            <span id="total-time" class="mono timecode">00:00</span>
+          </div>
+
+          <div class="player-actions">
+            <div class="playback-controls">
+              <button type="button" id="play-pause-btn" class="secondary-btn">
+                Play
+              </button>
+              <button type="button" id="replay-btn" class="ghost-btn">
+                Replay
+              </button>
+            </div>
+            <button type="button" id="download-btn" class="download-btn">
+              Download WAV
+            </button>
+          </div>
+
+          <div id="takes-history" class="takes-history hidden">
+            <div class="takes-header">Recent takes (click to A/B compare)</div>
+            <div id="takes-list" class="takes-list"></div>
+          </div>
+
+          <audio id="audio-element" preload="metadata"></audio>
+        </section>
+      </main>
+
+      <section
+        id="cloning-session"
+        class="studio-main hidden"
+        aria-label="Voice Cloning Lab"
+      >
+        <div class="clone-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="clone-title">Voice Cloning Lab</h2>
+              <p class="clone-subtitle">
+                Create a custom narrator from your own voice recording or a text description, then use it directly in Story Studio.
+              </p>
+            </div>
+            <button type="button" id="back-to-studio-btn" class="text-btn">
+              ← Back to Story Studio
+            </button>
+          </div>
+
+          <div class="clone-mode-tabs" role="tablist">
+            <button
+              type="button"
+              id="mode-replicate-btn"
+              class="mode-tab active"
+              role="tab"
+              aria-selected="true"
+            >
+              Clone from Voice Sample
+            </button>
+            <button
+              type="button"
+              id="mode-design-btn"
+              class="mode-tab"
+              role="tab"
+              aria-selected="false"
+            >
+              Design Custom Voice (Prompt)
+            </button>
+          </div>
+
+          <div id="clone-replicate-form" class="clone-form">
+            <div class="select-grid">
+              <div class="field">
+                <label for="clone-name">Voice name</label>
+                <input
+                  type="text"
+                  id="clone-name"
+                  class="text-input"
+                  maxlength="64"
+                  placeholder="e.g. My Malayalam Story Voice"
+                />
+              </div>
+
+              <div class="field">
+                <label for="clone-language">Primary voice language</label>
+                <select id="clone-language">
+                  <option value="ml-IN" selected>Malayalam (ml-IN)</option>
+                  <option value="en-IN">English (India · en-IN)</option>
+                  <option value="en-US">English (US · en-US)</option>
+                  <option value="en-GB">English (UK · en-GB)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="clip-card">
+              <div class="clip-header">
+                <div>
+                  <strong>1. Reference voice sample (10–25 sec)</strong>
+                  <p class="clip-hint">
+                    Speak naturally in a quiet room — read a short story paragraph or record from a clean mic. Automatically converted to 24 kHz mono WAV.
+                  </p>
+                </div>
+                <span id="source-clip-badge" class="segment-badge">No clip yet</span>
+              </div>
+              <div class="clip-actions">
+                <button type="button" id="rec-source-btn" class="ghost-btn compact-btn">
+                  Record Mic
+                </button>
+                <label class="ghost-btn compact-btn file-label">
+                  Upload Audio
+                  <input
+                    type="file"
+                    id="file-source-input"
+                    accept="audio/*"
+                    class="sr-only"
+                  />
+                </label>
+              </div>
+              <audio id="source-preview-audio" class="clip-audio hidden" controls></audio>
+            </div>
+
+            <div class="clip-card">
+              <div class="clip-header">
+                <div>
+                  <strong>2. Mandatory spoken consent clip</strong>
+                  <p class="clip-hint">
+                    Gemini requires the <strong>same speaker</strong> to read this exact consent statement aloud:
+                  </p>
+                </div>
+                <span id="consent-clip-badge" class="segment-badge">No clip yet</span>
+              </div>
+              <blockquote id="consent-phrase-text" class="consent-quote">
+                "I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model."
+              </blockquote>
+              <div class="clip-actions">
+                <button type="button" id="rec-consent-btn" class="ghost-btn compact-btn">
+                  Record Consent
+                </button>
+                <label class="ghost-btn compact-btn file-label">
+                  Upload Consent
+                  <input
+                    type="file"
+                    id="file-consent-input"
+                    accept="audio/*"
+                    class="sr-only"
+                  />
+                </label>
+              </div>
+              <audio id="consent-preview-audio" class="clip-audio hidden" controls></audio>
+            </div>
+
+            <label class="polish-toggle clone-store-row">
+              <input type="checkbox" id="clone-store" checked />
+              <span>Save voice on Google AI project (1-year TTL; uncheck for 7-day private key)</span>
+            </label>
+
+            <button type="button" id="create-clone-btn" class="primary-btn">
+              Create Cloned Voice
+            </button>
+          </div>
+
+          <div id="clone-design-form" class="clone-form hidden">
+            <div class="select-grid select-grid-3">
+              <div class="field">
+                <label for="design-name">Custom voice name</label>
+                <input
+                  type="text"
+                  id="design-name"
+                  class="text-input"
+                  maxlength="64"
+                  placeholder="e.g. Rainy Night Narrator"
+                />
+              </div>
+
+              <div class="field">
+                <label for="design-language">Primary language</label>
+                <select id="design-language">
+                  <option value="ml-IN" selected>Malayalam (ml-IN)</option>
+                  <option value="en-IN">English (India · en-IN)</option>
+                  <option value="en-US">English (US · en-US)</option>
+                  <option value="en-GB">English (UK · en-GB)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="design-base-voice">Remix base voice (optional)</label>
+                <select id="design-base-voice">
+                  <option value="">None (from scratch)</option>
+                  <option value="Charon">Charon</option>
+                  <option value="Algieba">Algieba</option>
+                  <option value="Enceladus">Enceladus</option>
+                  <option value="Algenib">Algenib</option>
+                  <option value="Alnilam">Alnilam</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="design-prompt">Voice personality &amp; timbre prompt</label>
+              <textarea
+                id="design-prompt"
+                class="script-editor design-textarea"
+                rows="3"
+                placeholder="e.g. Warm 32-year-old male storyteller with a calm, grounded baritone and unhurried pacing."
+              ></textarea>
+            </div>
+
+            <button type="button" id="create-design-btn" class="primary-btn">
+              Create Custom Voice
+            </button>
+          </div>
+
+          <div id="clone-status-box" class="progress-box hidden" role="status">
+            <span id="clone-status-text">Creating custom voice…</span>
+          </div>
+
+          <div id="clone-error-box" class="error-box hidden" role="alert">
+            <div class="error-copy">
+              <strong>Voice cloning could not complete</strong>
+              <p id="clone-error-msg"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="clone-panel">
+          <div class="panel-header">
+            <h3 class="panel-title">Your custom &amp; cloned voices</h3>
+            <button type="button" id="refresh-custom-voices-btn" class="text-btn">
+              Refresh
+            </button>
+          </div>
+          <div id="custom-voices-list" class="custom-voices-list"></div>
+        </div>
+      </section>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
