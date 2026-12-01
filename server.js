@@ -10,6 +10,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const {
+  StreamableHTTPServerTransport,
+} = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
+const { createVoiceOverMcpServer } = require('./mcp-server');
+const {
   DEFAULT_SCRIPT,
   ACCEPTANCE_TEST_SCRIPT,
   STORY_ARC_SAMPLE_SCRIPT,
@@ -347,6 +351,60 @@ function createApp({
       });
     }
   });
+
+  app.post('/mcp', async (req, res) => {
+    const mcpServer = createVoiceOverMcpServer({
+      synthesizer,
+      director,
+      remote: true,
+    });
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+    });
+
+    res.on('close', () => {
+      transport.close().catch(() => {});
+      mcpServer.close().catch(() => {});
+    });
+
+    try {
+      await mcpServer.connect(transport);
+      await transport.handleRequest(req, res, req.body);
+    } catch (err) {
+      if (!res.headersSent) {
+        return res.status(500).json({
+          jsonrpc: '2.0',
+          error: {
+            code: -32603,
+            message: err?.message || 'Internal MCP server error',
+          },
+          id: null,
+        });
+      }
+    }
+  });
+
+  app.get('/mcp', (_req, res) =>
+    res.status(405).json({
+      jsonrpc: '2.0',
+      error: {
+        code: -32000,
+        message: 'Method not allowed. Use POST /mcp for stateless MCP requests.',
+      },
+      id: null,
+    })
+  );
+
+  app.delete('/mcp', (_req, res) =>
+    res.status(405).json({
+      jsonrpc: '2.0',
+      error: {
+        code: -32000,
+        message: 'Method not allowed on stateless MCP server.',
+      },
+      id: null,
+    })
+  );
 
   app.use((err, _req, res, _next) => {
     const status = Number(err?.status || err?.statusCode || 500);

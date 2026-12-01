@@ -76,13 +76,15 @@ function resolveOutputWavPath(requestedPath, outputDir) {
  * @param {{
  *   synthesizer?: typeof synthesizeVoiceOver,
  *   director?: typeof suggestActingCues,
- *   outputDir?: string
+ *   outputDir?: string,
+ *   remote?: boolean
  * }} [options]
  */
 function createVoiceOverMcpServer({
   synthesizer = synthesizeVoiceOver,
   director = suggestActingCues,
   outputDir = DEFAULT_OUTPUT_DIR,
+  remote = false,
 } = {}) {
   const server = new McpServer({
     name: 'malayalam-voiceover-studio',
@@ -277,12 +279,7 @@ function createVoiceOverMcpServer({
           reelPolish,
         });
 
-        const filePath = resolveOutputWavPath(outputPath, outputDir);
-        await fs.mkdir(path.dirname(filePath), { recursive: true });
-        await fs.writeFile(filePath, result.wavBuffer);
-
-        return toolJson({
-          filePath,
+        const metadata = {
           durationSeconds: result.durationSeconds,
           sampleRate: result.sampleRate,
           channels: result.channels,
@@ -296,6 +293,42 @@ function createVoiceOverMcpServer({
           model: result.model,
           spokenText: result.spokenText,
           segments: result.segments,
+        };
+
+        if (remote) {
+          const prefix = String(result.language || '').startsWith('en-')
+            ? 'english'
+            : 'malayalam';
+          return {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify(
+                  {
+                    ...metadata,
+                    filename: `${prefix}-reel-vo-${Date.now()}.wav`,
+                    note: 'Generated via remote MCP endpoint; WAV audio is attached.',
+                  },
+                  null,
+                  2
+                ),
+              },
+              {
+                type: 'audio',
+                data: result.wavBuffer.toString('base64'),
+                mimeType: 'audio/wav',
+              },
+            ],
+          };
+        }
+
+        const filePath = resolveOutputWavPath(outputPath, outputDir);
+        await fs.mkdir(path.dirname(filePath), { recursive: true });
+        await fs.writeFile(filePath, result.wavBuffer);
+
+        return toolJson({
+          filePath,
+          ...metadata,
         });
       } catch (err) {
         return toolError(

@@ -8,7 +8,11 @@ const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const {
   InMemoryTransport,
 } = require('@modelcontextprotocol/sdk/inMemory.js');
+const {
+  StreamableHTTPClientTransport,
+} = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
 
+const { createApp } = require('../server');
 const { createVoiceOverMcpServer } = require('../mcp-server');
 const { ACCEPTANCE_TEST_SCRIPT } = require('../src/parser');
 const { buildWavBuffer } = require('../src/wav');
@@ -164,5 +168,71 @@ test('MCP tools preview beats, auto-direct cues, generate WAV to disk, and handl
   } finally {
     await close();
     await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Express /mcp Streamable HTTP endpoint handles stateless MCP clients for Vercel hosting', async () => {
+  const fakeWav = buildWavBuffer(Buffer.alloc(2400), { sampleRate: 24000 });
+  const app = createApp({
+    synthesizer: async (args) =>
+      synthesizeVoiceOver({
+        ...args,
+        client: {
+          models: {
+            async generateContent() {
+              return {
+                candidates: [
+                  {
+                    content: {
+                      parts: [
+                        {
+                          inlineData: {
+                            mimeType: 'audio/wav',
+                            data: fakeWav.toString('base64'),
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              };
+            },
+          },
+        },
+      }),
+  });
+
+  const httpServer = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => httpServer.once('listening', resolve));
+
+  const { port } = httpServer.address();
+  const mcpUrl = new URL(`http://127.0.0.1:${port}/mcp`);
+  const client = new Client({
+    name: 'http-mcp-test-client',
+    version: '1.0.0',
+  });
+  const transport = new StreamableHTTPClientTransport(mcpUrl);
+
+  try {
+    await client.connect(transport);
+    const tools = await client.listTools();
+    assert.equal(tools.tools.length, 4);
+
+    const callRes = await client.callTool({
+      name: 'generate_malayalam_voiceover',
+      arguments: {
+        script: ACCEPTANCE_TEST_SCRIPT,
+        voiceName: 'Charon',
+      },
+    });
+    assert.equal(Boolean(callRes.isError), false);
+    const meta = JSON.parse(callRes.content[0].text);
+    assert.equal(meta.voiceName, 'Charon');
+    assert.equal(callRes.content[1].type, 'audio');
+    assert.equal(callRes.content[1].mimeType, 'audio/wav');
+  } finally {
+    await transport.close().catch(() => {});
+    await client.close().catch(() => {});
+    httpServer.close();
   }
 });

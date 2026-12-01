@@ -48,11 +48,27 @@ This project includes [vercel.json](vercel.json) configured for Express ([server
 3. Deploy to production (`npx vercel --prod` or push to `main`).
 
 
-## Connect to Claude (MCP Server)
+## Connect to Claude or Antigravity (MCP Server)
 
-You can also use this studio directly inside **Claude Desktop** or **Claude Code** via [mcp-server.js](mcp-server.js).
+### Option A — Remote Hosted MCP (`https://<your-vercel-domain>/mcp`)
 
-Add this entry to Claude Desktop (`%APPDATA%\Claude\claude_desktop_config.json` on Windows) or Claude Code (`.mcp.json`):
+Your deployed Express server exposes a stateless Streamable HTTP MCP endpoint at `/mcp`:
+
+- **Antigravity** (`~/.gemini/config/mcp_config.json`):
+  ```json
+  {
+    "mcpServers": {
+      "malayalam-voiceover": {
+        "url": "https://reel-audio-seven.vercel.app/mcp"
+      }
+    }
+  }
+  ```
+- **Claude Code** (`.mcp.json` or `claude mcp add --transport http malayalam-voiceover https://reel-audio-seven.vercel.app/mcp`)
+
+### Option B — Local Stdio MCP (Saves `.wav` directly to `outputs/`)
+
+You can also run [mcp-server.js](mcp-server.js) locally inside **Claude Desktop** (`%APPDATA%\Claude\claude_desktop_config.json`), **Claude Code** (`.mcp.json`), or **Antigravity**:
 
 ```json
 {
