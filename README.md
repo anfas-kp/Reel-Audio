@@ -37,7 +37,7 @@ npm test
 
 ## Deploy to Vercel
 
-This project includes [vercel.json](vercel.json) and the serverless Express entrypoint [api/index.js](api/index.js) (static files in `public/` are served from Vercel's edge CDN, and `/api/*` routes map to `api/index.js` with `maxDuration: 60`).
+This project includes [vercel.json](vercel.json) configured for Express ([server.js](server.js)) with `maxDuration: 60` and static assets served from `public/`.
 
 1. Push the repository to GitHub (`.env` is gitignored — never commit your key) or deploy via the Vercel CLI:
    ```bash

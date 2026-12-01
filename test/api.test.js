@@ -406,19 +406,24 @@ test('generateVoiceDemo caches WAV to disk and GET /api/voices/:voiceId/demo ser
   }
 });
 
-test('Vercel entrypoint api/index.js exports a working Express handler', async () => {
+test('Vercel entrypoint server.js exports a working Express handler', async () => {
   const http = require('node:http');
-  const handler = require('../api/index');
+  const handler = require('../server');
   assert.equal(typeof handler, 'function');
 
   const server = http.createServer(handler);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {
     const { port } = server.address();
-    const res = await fetch(`http://127.0.0.1:${port}/api/health`);
-    assert.equal(res.status, 200);
-    const body = await res.json();
+    const healthRes = await fetch(`http://127.0.0.1:${port}/api/health`);
+    assert.equal(healthRes.status, 200);
+    const body = await healthRes.json();
     assert.equal(body.ok, true);
+
+    const homeRes = await fetch(`http://127.0.0.1:${port}/`);
+    assert.equal(homeRes.status, 200);
+    const favRes = await fetch(`http://127.0.0.1:${port}/favicon.ico`);
+    assert.equal(favRes.status, 204);
   } finally {
     server.close();
   }

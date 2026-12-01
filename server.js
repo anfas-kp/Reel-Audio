@@ -1,5 +1,12 @@
-require('dotenv').config({ quiet: true });
+if (!process.env.VERCEL) {
+  try {
+    require('dotenv').config({ quiet: true });
+  } catch {
+    // Ignore missing .env in serverless or restricted environments.
+  }
+}
 
+const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const {
@@ -55,8 +62,24 @@ function createApp({
 } = {}) {
   const app = express();
 
+  const publicDir = fs.existsSync(path.join(__dirname, 'public'))
+    ? path.join(__dirname, 'public')
+    : path.join(process.cwd(), 'public');
+
   app.use(express.json({ limit: '6mb' }));
-  app.use(express.static(path.join(__dirname, 'public')));
+  if (fs.existsSync(publicDir)) {
+    app.use(express.static(publicDir));
+  }
+
+  app.get('/favicon.ico', (_req, res) => res.status(204).end());
+
+  app.get('/', (_req, res, next) => {
+    const indexPath = path.join(publicDir, 'index.html');
+    if (fs.existsSync(indexPath)) {
+      return res.sendFile(indexPath);
+    }
+    return next();
+  });
 
   app.get('/api/health', (_req, res) => {
     const apiKeyConfigured = Boolean(
@@ -325,12 +348,22 @@ function createApp({
     }
   });
 
+  app.use((err, _req, res, _next) => {
+    const status = Number(err?.status || err?.statusCode || 500);
+    return res.status(status).json({
+      error: err?.message || 'Unexpected server error.',
+      code: 'SERVER_ERROR',
+      retryable: status >= 500,
+    });
+  });
+
   return app;
 }
 
+const app = createApp();
+
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
-  const app = createApp();
   app.listen(port, () => {
     const hasKey = Boolean(
       (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim()
@@ -344,4 +377,5 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createApp };
+app.createApp = createApp;
+module.exports = app;
