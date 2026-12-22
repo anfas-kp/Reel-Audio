@@ -68,6 +68,24 @@ const VOICE_STYLE_META = {
     description:
       'High-energy, crisp, upbeat pacing built for 3-second reel hooks and fast explainers.',
   },
+  survival: {
+    label: 'Survival Thriller / Diary',
+    wps: 1.8,
+    description:
+      'Raw, close-mic lone-survivor monologue with trembling whispers, heavy breaths, panic peaks, and exhausted pauses.',
+  },
+  comedy: {
+    label: 'Comedic / Kochi Roast',
+    wps: 2.6,
+    description:
+      'Fast-talking, cheeky Central Kerala buddy comedy with bright energy, micro-pauses before punchlines, and playful character shifts.',
+  },
+  documentary: {
+    label: 'True-Fact / Mini-Doc',
+    wps: 2.25,
+    description:
+      'Crisp, curiosity-driven mini-movie explainer pacing for true facts, history, and 3D story shorts.',
+  },
 };
 
 const INLINE_VOCAL_TAGS = new Set([
@@ -151,6 +169,41 @@ const DEFAULT_VOICES = [
     description: 'Playful, energetic male voice for light banter',
   },
   {
+    id: 'Sadachbia',
+    label: 'Sadachbia (Lively Comedy Male)',
+    description: 'Lively, animated male voice for fast comedic & roast reels',
+  },
+  {
+    id: 'Zubenelgenubi',
+    label: 'Zubenelgenubi (Casual Buddy Male)',
+    description: 'Relaxed, informal friend-talk male voice for sarcastic reel narration',
+  },
+  {
+    id: 'Pulcherrima',
+    label: 'Pulcherrima (Forward Hook Male)',
+    description: 'Punchy, direct scroll-stopping male voice for high-energy reels',
+  },
+  {
+    id: 'Rasalgethi',
+    label: 'Rasalgethi (Diary Narrator Male)',
+    description: 'Measured, informative male narrator for thriller logs & documentaries',
+  },
+  {
+    id: 'Sadaltager',
+    label: 'Sadaltager (Explainer Male)',
+    description: 'Knowledgeable, clear male narrator for true-fact & mini-doc reels',
+  },
+  {
+    id: 'Sulafat',
+    label: 'Sulafat (Warm Female Narrator)',
+    description: 'Warm, expressive female voice for heartfelt & intimate storytelling',
+  },
+  {
+    id: 'Gacrux',
+    label: 'Gacrux (Mature Female Narrator)',
+    description: 'Grounded, composed female narrator for documentary & reflective reels',
+  },
+  {
     id: 'Kore',
     label: 'Kore (Calm Balanced)',
     description: 'Clean, calm, steady storytelling voice',
@@ -210,44 +263,11 @@ const audioEl = document.getElementById('audio-element');
 let currentTake = null;
 const takeHistory = [];
 let progressTimer = null;
-const CUSTOM_VOICES_STORAGE_KEY = 'kathavoice_custom_voices_v1';
-let customVoices = loadLocalCustomVoices();
-let availableVoices = mergeVoices(customVoices, DEFAULT_VOICES);
+let availableVoices = [...DEFAULT_VOICES];
 const demoUrlCache = new Map();
 let activeDemoVoice = null;
 let loadingDemoVoice = null;
 let lastFailedDemoVoice = null;
-
-function loadLocalCustomVoices() {
-  try {
-    const raw = localStorage.getItem(CUSTOM_VOICES_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveLocalCustomVoices(list) {
-  try {
-    localStorage.setItem(CUSTOM_VOICES_STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function mergeVoices(customList, prebuiltList) {
-  const customFormatted = (customList || []).map((c) => ({
-    id: c.id,
-    label: `${c.displayName} (Custom)`,
-    description: c.description || 'Your custom cloned/designed voice',
-    isCustom: true,
-    stored: Boolean(c.stored),
-    type: c.type || 'replicated',
-    expireTime: c.expireTime || null,
-  }));
-  return [...customFormatted, ...prebuiltList];
-}
 
 function estimateSeconds(text, styleId) {
   const wps = VOICE_STYLE_META[styleId]?.wps || 2.0;
@@ -792,12 +812,6 @@ function renderVoicePicker() {
     const title = document.createElement('span');
     title.className = 'voice-row-title';
     title.textContent = voice.label;
-    if (voice.isCustom) {
-      const badge = document.createElement('span');
-      badge.className = 'voice-custom-tag';
-      badge.textContent = voice.type === 'prompted' ? 'Designed' : 'Cloned';
-      title.appendChild(badge);
-    }
 
     const desc = document.createElement('span');
     desc.className = 'voice-row-desc';
@@ -824,9 +838,6 @@ function renderVoicePicker() {
     row.appendChild(main);
     row.appendChild(demoBtn);
     voiceListEl.appendChild(row);
-  }
-  if (typeof customVoicesListEl !== 'undefined' && customVoicesListEl) {
-    renderCustomVoicesList();
   }
 }
 
@@ -906,12 +917,12 @@ async function checkServerHealth() {
   try {
     const res = await fetch('/api/health');
     const data = await res.json();
-    if (data.consentPhrase) {
-      const phraseEl = document.getElementById('consent-phrase-text');
-      if (phraseEl) phraseEl.textContent = `"${data.consentPhrase}"`;
-    }
     if (Array.isArray(data.voices) && data.voices.length > 0) {
-      availableVoices = mergeVoices(customVoices, data.voices);
+      availableVoices = data.voices;
+      const isHidden = voiceListDrawer.classList.contains('hidden');
+      if (isHidden) {
+        toggleVoiceListBtn.textContent = `Browse & demo all ${availableVoices.length} voices ▾`;
+      }
       renderVoicePicker();
     }
     if (data.apiKeyConfigured) {
@@ -1048,478 +1059,6 @@ seekSlider.addEventListener('input', () => {
   }
 });
 
-// --- Voice Cloning Lab Session ---
-const tabStudioBtn = document.getElementById('tab-studio');
-const tabCloneBtn = document.getElementById('tab-clone');
-const studioSessionEl = document.getElementById('studio-session');
-const cloningSessionEl = document.getElementById('cloning-session');
-const backToStudioBtn = document.getElementById('back-to-studio-btn');
-const customVoiceCountEl = document.getElementById('custom-voice-count');
-
-const modeReplicateBtn = document.getElementById('mode-replicate-btn');
-const modeDesignBtn = document.getElementById('mode-design-btn');
-const cloneReplicateForm = document.getElementById('clone-replicate-form');
-const cloneDesignForm = document.getElementById('clone-design-form');
-
-const cloneNameInput = document.getElementById('clone-name');
-const cloneLanguageSelect = document.getElementById('clone-language');
-const cloneStoreCheckbox = document.getElementById('clone-store');
-const recSourceBtn = document.getElementById('rec-source-btn');
-const fileSourceInput = document.getElementById('file-source-input');
-const sourceClipBadge = document.getElementById('source-clip-badge');
-const sourcePreviewAudio = document.getElementById('source-preview-audio');
-
-const recConsentBtn = document.getElementById('rec-consent-btn');
-const fileConsentInput = document.getElementById('file-consent-input');
-const consentClipBadge = document.getElementById('consent-clip-badge');
-const consentPreviewAudio = document.getElementById('consent-preview-audio');
-
-const createCloneBtn = document.getElementById('create-clone-btn');
-const designNameInput = document.getElementById('design-name');
-const designLanguageSelect = document.getElementById('design-language');
-const designBaseVoiceSelect = document.getElementById('design-base-voice');
-const designPromptInput = document.getElementById('design-prompt');
-const createDesignBtn = document.getElementById('create-design-btn');
-
-const cloneStatusBox = document.getElementById('clone-status-box');
-const cloneStatusText = document.getElementById('clone-status-text');
-const cloneErrorBox = document.getElementById('clone-error-box');
-const cloneErrorMsg = document.getElementById('clone-error-msg');
-const customVoicesListEl = document.getElementById('custom-voices-list');
-const refreshCustomVoicesBtn = document.getElementById('refresh-custom-voices-btn');
-
-const cloneClips = {
-  source: null,
-  consent: null,
-};
-let activeRecorder = null;
-
-function switchSession(session) {
-  const isClone = session === 'clone';
-  studioSessionEl.classList.toggle('hidden', isClone);
-  cloningSessionEl.classList.toggle('hidden', !isClone);
-  tabStudioBtn.classList.toggle('active', !isClone);
-  tabCloneBtn.classList.toggle('active', isClone);
-  tabStudioBtn.setAttribute('aria-selected', String(!isClone));
-  tabCloneBtn.setAttribute('aria-selected', String(isClone));
-}
-
-function showCloneError(msg) {
-  cloneErrorMsg.textContent = msg;
-  cloneErrorBox.classList.remove('hidden');
-}
-
-function hideCloneError() {
-  cloneErrorBox.classList.add('hidden');
-  cloneErrorMsg.textContent = '';
-}
-
-function setCloneStatus(visible, text = '') {
-  cloneStatusBox.classList.toggle('hidden', !visible);
-  if (text) cloneStatusText.textContent = text;
-}
-
-function arrayBufferToBase64(buffer) {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-  }
-  return btoa(binary);
-}
-
-function encodeFloat32ToWav24k(samples, sampleRate = 24000) {
-  const dataLength = samples.length * 2;
-  const buf = new ArrayBuffer(44 + dataLength);
-  const view = new DataView(buf);
-  const writeAscii = (offset, str) => {
-    for (let i = 0; i < str.length; i += 1) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
-  };
-  writeAscii(0, 'RIFF');
-  view.setUint32(4, 36 + dataLength, true);
-  writeAscii(8, 'WAVE');
-  writeAscii(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeAscii(36, 'data');
-  view.setUint32(40, dataLength, true);
-
-  let offset = 44;
-  for (let i = 0; i < samples.length; i += 1) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-    offset += 2;
-  }
-  return buf;
-}
-
-async function decodeTo24kMonoWav(blobOrFile) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) {
-    throw new Error('Web Audio API is not supported in this browser.');
-  }
-  const ctx = new AudioCtx();
-  try {
-    const rawBuffer = await blobOrFile.arrayBuffer();
-    const decoded = await ctx.decodeAudioData(rawBuffer.slice(0));
-    const duration = decoded.duration;
-    if (!Number.isFinite(duration) || duration < 1.5) {
-      throw new Error('Recording is too short. Please provide at least 2 seconds of clear speech.');
-    }
-    if (duration > 35) {
-      throw new Error('Clip is longer than 35 seconds. Keep voice samples between 10–25 seconds.');
-    }
-
-    const targetRate = 24000;
-    const frameCount = Math.ceil(duration * targetRate);
-    const offline = new OfflineAudioContext(1, frameCount, targetRate);
-    const source = offline.createBufferSource();
-    source.buffer = decoded;
-    source.connect(offline.destination);
-    source.start(0);
-    const rendered = await offline.startRendering();
-    const monoSamples = rendered.getChannelData(0);
-
-    let sumSq = 0;
-    for (let i = 0; i < monoSamples.length; i += 1) {
-      sumSq += monoSamples[i] * monoSamples[i];
-    }
-    const rms = Math.sqrt(sumSq / monoSamples.length);
-    if (rms < 0.002) {
-      throw new Error('Clip appears silent. Check your microphone input level and try again.');
-    }
-
-    const wavBuffer = encodeFloat32ToWav24k(monoSamples, targetRate);
-    const wavBlob = new Blob([wavBuffer], { type: 'audio/wav' });
-    return {
-      base64: arrayBufferToBase64(wavBuffer),
-      url: URL.createObjectURL(wavBlob),
-      durationSeconds: Number(duration.toFixed(1)),
-    };
-  } finally {
-    await ctx.close().catch(() => {});
-  }
-}
-
-async function setClipFromBlob(kind, blobOrFile) {
-  hideCloneError();
-  const badge = kind === 'source' ? sourceClipBadge : consentClipBadge;
-  const audio = kind === 'source' ? sourcePreviewAudio : consentPreviewAudio;
-  badge.textContent = 'Processing WAV…';
-
-  try {
-    const processed = await decodeTo24kMonoWav(blobOrFile);
-    if (cloneClips[kind]?.url) {
-      URL.revokeObjectURL(cloneClips[kind].url);
-    }
-    cloneClips[kind] = processed;
-    audio.src = processed.url;
-    audio.classList.remove('hidden');
-    badge.textContent = `24 kHz WAV · ${processed.durationSeconds}s`;
-  } catch (err) {
-    badge.textContent = 'Invalid clip';
-    showCloneError(err?.message || 'Could not process audio clip.');
-  }
-}
-
-async function toggleMicRecording(kind, btn) {
-  hideCloneError();
-  if (activeRecorder) {
-    const { recorder, kind: currentKind, btn: currentBtn } = activeRecorder;
-    activeRecorder = null;
-    currentBtn.classList.remove('recording');
-    currentBtn.textContent =
-      currentKind === 'source' ? 'Record Mic' : 'Record Consent';
-    recorder.stop();
-    if (currentKind === kind) return;
-  }
-
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-    showCloneError('Microphone recording is unavailable in this browser. Upload an audio file instead.');
-    return;
-  }
-
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const chunks = [];
-    const recorder = new MediaRecorder(stream);
-    const startedAt = Date.now();
-
-    const timer = setInterval(() => {
-      const secs = Math.floor((Date.now() - startedAt) / 1000);
-      btn.textContent = `■ Stop (${secs}s)`;
-    }, 300);
-
-    recorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
-    };
-
-    recorder.onstop = async () => {
-      clearInterval(timer);
-      stream.getTracks().forEach((t) => t.stop());
-      btn.classList.remove('recording');
-      btn.textContent = kind === 'source' ? 'Record Mic' : 'Record Consent';
-      const recordedBlob = new Blob(chunks, {
-        type: recorder.mimeType || 'audio/webm',
-      });
-      if (recordedBlob.size > 0) {
-        await setClipFromBlob(kind, recordedBlob);
-      }
-    };
-
-    activeRecorder = { recorder, kind, btn };
-    btn.classList.add('recording');
-    btn.textContent = '■ Stop (0s)';
-    recorder.start();
-  } catch (err) {
-    showCloneError(
-      err?.message || 'Microphone access was denied. Allow mic permission or upload an audio file.'
-    );
-  }
-}
-
-function updateCustomVoicesState(nextList) {
-  customVoices = nextList;
-  saveLocalCustomVoices(customVoices);
-  const prebuiltOnly = availableVoices.filter((v) => !v.isCustom);
-  availableVoices = mergeVoices(customVoices, prebuiltOnly);
-  renderVoicePicker();
-  renderCustomVoicesList();
-
-  customVoiceCountEl.textContent = String(customVoices.length);
-  customVoiceCountEl.classList.toggle('hidden', customVoices.length === 0);
-}
-
-function renderCustomVoicesList() {
-  customVoicesListEl.innerHTML = '';
-  if (customVoices.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'clone-subtitle';
-    empty.textContent =
-      'No custom voices created yet. Clone your voice or design one above.';
-    customVoicesListEl.appendChild(empty);
-    return;
-  }
-
-  for (const voice of customVoices) {
-    const card = document.createElement('div');
-    card.className = 'custom-voice-card';
-
-    const info = document.createElement('div');
-    info.className = 'voice-row-main';
-    const title = document.createElement('span');
-    title.className = 'voice-row-title';
-    title.textContent = voice.displayName;
-    const tag = document.createElement('span');
-    tag.className = 'voice-custom-tag';
-    tag.textContent = voice.type === 'prompted' ? 'Designed' : 'Cloned';
-    title.appendChild(tag);
-
-    const desc = document.createElement('span');
-    desc.className = 'voice-row-desc';
-    desc.textContent = `${voice.languageCode || 'ml-IN'} · ${
-      voice.stored ? 'Saved on project' : '7-day private key'
-    }`;
-
-    info.appendChild(title);
-    info.appendChild(desc);
-
-    const actions = document.createElement('div');
-    actions.className = 'custom-voice-actions';
-
-    const demoBtn = document.createElement('button');
-    demoBtn.type = 'button';
-    demoBtn.className = 'demo-btn';
-    demoBtn.textContent = activeDemoVoice === voice.id ? '■ Stop' : '▶ Demo';
-    demoBtn.addEventListener('click', () => playVoiceDemo(voice.id));
-
-    const useBtn = document.createElement('button');
-    useBtn.type = 'button';
-    useBtn.className = 'text-btn accent-text-btn';
-    useBtn.textContent = 'Use in Studio →';
-    useBtn.addEventListener('click', () => {
-      selectNarratorVoice(voice.id);
-      switchSession('studio');
-    });
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'text-btn';
-    delBtn.textContent = 'Remove';
-    delBtn.addEventListener('click', () => removeCustomVoice(voice));
-
-    actions.appendChild(demoBtn);
-    actions.appendChild(useBtn);
-    actions.appendChild(delBtn);
-
-    card.appendChild(info);
-    card.appendChild(actions);
-    customVoicesListEl.appendChild(card);
-  }
-}
-
-async function fetchStoredCustomVoices() {
-  try {
-    const res = await fetch('/api/voices/custom');
-    const data = await res.json();
-    if (!Array.isArray(data.voices)) return;
-    const byId = new Map();
-    for (const v of customVoices) {
-      if (v && v.id) byId.set(v.id, v);
-    }
-    for (const v of data.voices) {
-      if (v && v.id) byId.set(v.id, v);
-    }
-    updateCustomVoicesState(Array.from(byId.values()));
-  } catch {
-    renderCustomVoicesList();
-  }
-}
-
-async function removeCustomVoice(voice) {
-  hideCloneError();
-  if (voice.stored && String(voice.id).startsWith('voice_')) {
-    try {
-      await fetch(`/api/voices/${encodeURIComponent(voice.id)}`, {
-        method: 'DELETE',
-      });
-    } catch {
-      // Remove locally even if server delete fails
-    }
-  }
-  const next = customVoices.filter((v) => v.id !== voice.id);
-  if (voiceSelect.value === voice.id) {
-    voiceSelect.value = 'Charon';
-  }
-  updateCustomVoicesState(next);
-}
-
-async function submitCloneVoice() {
-  hideCloneError();
-  const displayName = cloneNameInput.value.trim();
-  if (!displayName) {
-    showCloneError('Enter a name for your cloned voice first.');
-    return;
-  }
-  if (!cloneClips.source || !cloneClips.consent) {
-    showCloneError('Both a reference voice clip and a spoken consent clip are required.');
-    return;
-  }
-
-  createCloneBtn.disabled = true;
-  setCloneStatus(true, 'Verifying consent & cloning voice with Gemini…');
-  try {
-    const res = await fetch('/api/voices/clone', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        displayName,
-        sourceAudioBase64: cloneClips.source.base64,
-        consentAudioBase64: cloneClips.consent.base64,
-        languageCode: cloneLanguageSelect.value,
-        store: cloneStoreCheckbox.checked,
-      }),
-    });
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(payload.error || 'Voice cloning failed.');
-    }
-    updateCustomVoicesState([payload.voice, ...customVoices]);
-    selectNarratorVoice(payload.voice.id);
-    setCloneStatus(true, `Created "${payload.voice.displayName}" — ready in Story Studio!`);
-    setTimeout(() => setCloneStatus(false), 2500);
-  } catch (err) {
-    setCloneStatus(false);
-    showCloneError(err?.message || 'Unable to clone voice.');
-  } finally {
-    createCloneBtn.disabled = false;
-  }
-}
-
-async function submitDesignVoice() {
-  hideCloneError();
-  const displayName = designNameInput.value.trim();
-  const description = designPromptInput.value.trim();
-  if (!displayName || !description) {
-    showCloneError('Enter both a custom voice name and a voice description.');
-    return;
-  }
-
-  createDesignBtn.disabled = true;
-  setCloneStatus(true, 'Designing custom voice with Gemini…');
-  try {
-    const res = await fetch('/api/voices/design', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        displayName,
-        description,
-        baseVoice: designBaseVoiceSelect.value || undefined,
-        languageCode: designLanguageSelect.value,
-      }),
-    });
-    const payload = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(payload.error || 'Custom voice design failed.');
-    }
-    updateCustomVoicesState([payload.voice, ...customVoices]);
-    selectNarratorVoice(payload.voice.id);
-    setCloneStatus(true, `Designed "${payload.voice.displayName}" — ready in Story Studio!`);
-    setTimeout(() => setCloneStatus(false), 2500);
-  } catch (err) {
-    setCloneStatus(false);
-    showCloneError(err?.message || 'Unable to design custom voice.');
-  } finally {
-    createDesignBtn.disabled = false;
-  }
-}
-
-tabStudioBtn.addEventListener('click', () => switchSession('studio'));
-tabCloneBtn.addEventListener('click', () => switchSession('clone'));
-backToStudioBtn.addEventListener('click', () => switchSession('studio'));
-
-modeReplicateBtn.addEventListener('click', () => {
-  modeReplicateBtn.classList.add('active');
-  modeDesignBtn.classList.remove('active');
-  cloneReplicateForm.classList.remove('hidden');
-  cloneDesignForm.classList.add('hidden');
-});
-
-modeDesignBtn.addEventListener('click', () => {
-  modeDesignBtn.classList.add('active');
-  modeReplicateBtn.classList.remove('active');
-  cloneDesignForm.classList.remove('hidden');
-  cloneReplicateForm.classList.add('hidden');
-});
-
-recSourceBtn.addEventListener('click', () =>
-  toggleMicRecording('source', recSourceBtn)
-);
-recConsentBtn.addEventListener('click', () =>
-  toggleMicRecording('consent', recConsentBtn)
-);
-fileSourceInput.addEventListener('change', (e) => {
-  if (e.target.files?.[0]) setClipFromBlob('source', e.target.files[0]);
-});
-fileConsentInput.addEventListener('change', (e) => {
-  if (e.target.files?.[0]) setClipFromBlob('consent', e.target.files[0]);
-});
-
-createCloneBtn.addEventListener('click', submitCloneVoice);
-createDesignBtn.addEventListener('click', submitDesignVoice);
-refreshCustomVoicesBtn.addEventListener('click', fetchStoredCustomVoices);
-
 renderVoicePicker();
-renderCustomVoicesList();
-updateCustomVoicesState(customVoices);
 updateStyleHint();
 checkServerHealth();
-fetchStoredCustomVoices();

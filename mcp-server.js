@@ -136,7 +136,7 @@ function createVoiceOverMcpServer({
     {
       title: 'List Malayalam Narrator Voices & Styles',
       description:
-        'List all supported Gemini TTS narrator voices, storytelling voice styles (calm, emotional, inspirational, goosebump, speech, poetic, suspense, witty, punchy), models, and inline bracket tags like [pause] or [sigh]. Call this before generating audio if you are unsure which voice or style ID to pass.',
+        'List all supported Gemini TTS narrator voices, storytelling voice styles (calm, emotional, inspirational, goosebump, speech, conversational, poetic, suspense, witty, punchy, survival, comedy, documentary), models, and inline bracket tags like [pause] or [sigh]. Call this before generating audio if you are unsure which voice or style ID to pass.',
       annotations: { readOnlyHint: true },
     },
     async () =>
@@ -234,7 +234,7 @@ function createVoiceOverMcpServer({
           .min(1)
           .default(DEFAULT_VOICE)
           .describe(
-            `Gemini prebuilt narrator voice (${VOICE_IDS.join(', ')}) or a custom cloned voice ID (voice_... / voicekey_...).`
+            `Gemini prebuilt narrator voice (${VOICE_IDS.join(', ')}).`
           ),
         voiceStyle: z
           .enum(STYLE_IDS)

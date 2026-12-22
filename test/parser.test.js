@@ -122,6 +122,27 @@ test('handles untagged scripts with warm conversational or chosen voiceStyle del
     voiceStyle: 'punchy',
   });
   assert.match(punchyStyle, /Fast Hook \/ Punchy/i);
+
+  const survivalStyle = buildSegmentStyle(null, parsed.segments[0].text, {
+    voiceStyle: 'survival',
+  });
+  assert.match(survivalStyle, /Survival Thriller \/ Diary/i);
+
+  const comedyStyle = buildSegmentStyle(null, parsed.segments[0].text, {
+    voiceStyle: 'comedy',
+  });
+  assert.match(comedyStyle, /Comedic \/ Kochi Roast/i);
+
+  const docStyle = buildSegmentStyle(null, parsed.segments[0].text, {
+    voiceStyle: 'documentary',
+  });
+  assert.match(docStyle, /True-Fact \/ Mini-Doc/i);
+
+  const enComedy = buildSegmentStyle(null, 'Everyone is super busy.', {
+    language: 'en-US',
+    voiceStyle: 'comedy',
+  });
+  assert.equal(/Malayalam/i.test(enComedy), false);
 });
 
 test('merges consecutive bracket cues cleanly without empty segments', () => {

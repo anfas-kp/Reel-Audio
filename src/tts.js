@@ -91,6 +91,41 @@ const AVAILABLE_VOICES = [
     description: 'Playful, energetic male voice for light banter',
   },
   {
+    id: 'Sadachbia',
+    label: 'Sadachbia (Lively Comedy Male)',
+    description: 'Lively, animated male voice for fast comedic & roast reels',
+  },
+  {
+    id: 'Zubenelgenubi',
+    label: 'Zubenelgenubi (Casual Buddy Male)',
+    description: 'Relaxed, informal friend-talk male voice for sarcastic reel narration',
+  },
+  {
+    id: 'Pulcherrima',
+    label: 'Pulcherrima (Forward Hook Male)',
+    description: 'Punchy, direct scroll-stopping male voice for high-energy reels',
+  },
+  {
+    id: 'Rasalgethi',
+    label: 'Rasalgethi (Diary Narrator Male)',
+    description: 'Measured, informative male narrator for thriller logs & documentaries',
+  },
+  {
+    id: 'Sadaltager',
+    label: 'Sadaltager (Explainer Male)',
+    description: 'Knowledgeable, clear male narrator for true-fact & mini-doc reels',
+  },
+  {
+    id: 'Sulafat',
+    label: 'Sulafat (Warm Female Narrator)',
+    description: 'Warm, expressive female voice for heartfelt & intimate storytelling',
+  },
+  {
+    id: 'Gacrux',
+    label: 'Gacrux (Mature Female Narrator)',
+    description: 'Grounded, composed female narrator for documentary & reflective reels',
+  },
+  {
     id: 'Kore',
     label: 'Kore (Calm Balanced)',
     description: 'Clean, calm, steady storytelling voice',
@@ -119,17 +154,9 @@ const AVAILABLE_MODELS = [
 
 const ALLOWED_VOICE_IDS = new Set(AVAILABLE_VOICES.map((v) => v.id));
 const ALLOWED_MODEL_IDS = new Set(AVAILABLE_MODELS.map((m) => m.id));
-const CUSTOM_VOICE_ID_REGEX = /^voice(?:key)?_[A-Za-z0-9_-]{4,}$/;
-const MAX_CLONE_AUDIO_BYTES = 2 * 1024 * 1024; // 2 MB (~43s of 24kHz 16-bit mono WAV)
-const CONSENT_PHRASE_EN =
-  'I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model.';
-
-function isCustomVoiceId(voiceName) {
-  return typeof voiceName === 'string' && CUSTOM_VOICE_ID_REGEX.test(voiceName.trim());
-}
 
 function isValidVoiceId(voiceName) {
-  return ALLOWED_VOICE_IDS.has(voiceName) || isCustomVoiceId(voiceName);
+  return ALLOWED_VOICE_IDS.has(voiceName);
 }
 
 const audioCache = new Map();
@@ -209,9 +236,7 @@ function buildTtsRequest(
         },
       ];
 
-  const voiceConfig = isCustomVoiceId(voiceName)
-    ? { voice: voiceName }
-    : { prebuiltVoiceConfig: { voiceName } };
+  const voiceConfig = { prebuiltVoiceConfig: { voiceName } };
 
   const speechConfig = {
     voiceConfig,
@@ -603,17 +628,9 @@ async function generateVoiceDemo({
     .digest('hex')
     .slice(0, 8);
 
-  const safeFileKey = crypto
-    .createHash('sha1')
-    .update(voiceName)
-    .digest('hex')
-    .slice(0, 10);
-  const demoFilePrefix = isCustomVoiceId(voiceName)
-    ? `custom-${safeFileKey}`
-    : voiceName;
   const demoPath = path.join(
     demoDir,
-    `${demoFilePrefix}-${demoLangCode}-${scriptHash}.wav`
+    `${voiceName}-${demoLangCode}-${scriptHash}.wav`
   );
   if (!client) {
     try {
@@ -659,266 +676,6 @@ async function generateVoiceDemo({
     cached: false,
     model: result.model,
   };
-}
-
-function validateCloneWavBuffer(base64Data, label) {
-  if (typeof base64Data !== 'string' || !base64Data.trim()) {
-    throw new TtsServiceError(`${label} audio is required.`, {
-      statusCode: 400,
-      code: 'INVALID_CLONE_AUDIO',
-      retryable: false,
-    });
-  }
-
-  const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '').trim();
-  const buf = Buffer.from(cleanBase64, 'base64');
-  if (buf.length < 44) {
-    throw new TtsServiceError(`${label} audio is too short or empty.`, {
-      statusCode: 400,
-      code: 'INVALID_CLONE_AUDIO',
-      retryable: false,
-    });
-  }
-  if (buf.length > MAX_CLONE_AUDIO_BYTES) {
-    throw new TtsServiceError(
-      `${label} exceeds 2 MB limit. Keep clips under ~35 seconds (24 kHz mono WAV).`,
-      { statusCode: 413, code: 'CLONE_AUDIO_TOO_LARGE', retryable: false }
-    );
-  }
-  if (
-    buf.toString('ascii', 0, 4) !== 'RIFF' ||
-    buf.toString('ascii', 8, 12) !== 'WAVE'
-  ) {
-    throw new TtsServiceError(
-      `${label} must be a valid WAV file (audio/wav, 24 kHz 16-bit mono).`,
-      { statusCode: 400, code: 'INVALID_CLONE_AUDIO', retryable: false }
-    );
-  }
-
-  return cleanBase64;
-}
-
-function formatVoiceOutput(voiceOutput, fallbackDisplayName) {
-  const voiceId = voiceOutput?.id || voiceOutput?.key || '';
-  return {
-    id: voiceId,
-    displayName: voiceOutput?.display_name || fallbackDisplayName || voiceId,
-    type: voiceOutput?.type || (voiceOutput?.key ? 'replicated' : 'custom'),
-    stored: Boolean(voiceOutput?.id),
-    languageCode: voiceOutput?.language_code || '',
-    expireTime: voiceOutput?.expire_time || null,
-    description:
-      voiceOutput?.description ||
-      (voiceOutput?.type === 'prompted'
-        ? voiceOutput?.prompted?.input || 'Prompted custom voice'
-        : 'Cloned narrator voice'),
-  };
-}
-
-/**
- * Create a cloned (replicated) custom voice via Gemini Voices API using a
- * reference sample and mandatory spoken consent recording.
- *
- * @param {{
- *   displayName: string,
- *   sourceAudioBase64: string,
- *   consentAudioBase64: string,
- *   languageCode?: string,
- *   store?: boolean,
- *   apiKey?: string,
- *   client?: { voices: { create: Function } }
- * }} params
- */
-async function createClonedVoice({
-  displayName,
-  sourceAudioBase64,
-  consentAudioBase64,
-  languageCode = 'ml-IN',
-  store = true,
-  apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '',
-  client,
-}) {
-  const cleanName = String(displayName || '').trim();
-  if (!cleanName) {
-    throw new TtsServiceError('Please enter a name for your cloned voice.', {
-      statusCode: 400,
-      code: 'INVALID_VOICE_NAME',
-      retryable: false,
-    });
-  }
-
-  const sourceData = validateCloneWavBuffer(sourceAudioBase64, 'Reference voice');
-  const consentData = validateCloneWavBuffer(consentAudioBase64, 'Consent');
-
-  const trimmedKey = String(apiKey || '').trim();
-  if (!client && !trimmedKey) {
-    throw new TtsServiceError(
-      'Server is missing GEMINI_API_KEY. Add GEMINI_API_KEY to your .env file on the server.',
-      { statusCode: 503, code: 'MISSING_API_KEY', retryable: true }
-    );
-  }
-
-  const ai = client || createGeminiClient(trimmedKey);
-  try {
-    const voice = await ai.voices.create({
-      store: Boolean(store),
-      voice: {
-        type: 'replicated',
-        model: DEFAULT_MODEL,
-        display_name: cleanName.slice(0, 64),
-        language_code: languageCode,
-        replicated: {
-          source_audio: {
-            mime_type: 'audio/wav',
-            data: sourceData,
-          },
-          consent_audio: {
-            mime_type: 'audio/wav',
-            data: consentData,
-          },
-        },
-      },
-    });
-    return formatVoiceOutput(voice, cleanName);
-  } catch (err) {
-    throw mapVoiceApiError(err, 'Voice cloning');
-  }
-}
-
-/**
- * Design a custom voice from a natural-language description via Gemini Voices API.
- *
- * @param {{
- *   displayName: string,
- *   description: string,
- *   baseVoice?: string,
- *   languageCode?: string,
- *   apiKey?: string,
- *   client?: { voices: { create: Function } }
- * }} params
- */
-async function createPromptedVoice({
-  displayName,
-  description,
-  baseVoice,
-  languageCode = 'ml-IN',
-  apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '',
-  client,
-}) {
-  const cleanName = String(displayName || '').trim();
-  const cleanPrompt = String(description || '').trim();
-  if (!cleanName || !cleanPrompt) {
-    throw new TtsServiceError(
-      'Both a voice name and a natural-language voice description are required.',
-      { statusCode: 400, code: 'INVALID_VOICE_PROMPT', retryable: false }
-    );
-  }
-
-  const trimmedKey = String(apiKey || '').trim();
-  if (!client && !trimmedKey) {
-    throw new TtsServiceError(
-      'Server is missing GEMINI_API_KEY. Add GEMINI_API_KEY to your .env file on the server.',
-      { statusCode: 503, code: 'MISSING_API_KEY', retryable: true }
-    );
-  }
-
-  const ai = client || createGeminiClient(trimmedKey);
-  try {
-    const prompted = { input: cleanPrompt };
-    if (baseVoice && isValidVoiceId(baseVoice)) {
-      prompted.base_voice = baseVoice;
-    }
-    const voice = await ai.voices.create({
-      store: true,
-      voice: {
-        type: 'prompted',
-        model: DEFAULT_MODEL,
-        display_name: cleanName.slice(0, 64),
-        description: cleanPrompt.slice(0, 240),
-        language_code: languageCode,
-        prompted,
-      },
-    });
-    return formatVoiceOutput(voice, cleanName);
-  } catch (err) {
-    throw mapVoiceApiError(err, 'Custom voice design');
-  }
-}
-
-/**
- * List stored custom voices owned by the current Gemini API project.
- *
- * @param {{ apiKey?: string, client?: { voices: { list: Function } } }} [params]
- */
-async function listCustomVoices({
-  apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '',
-  client,
-} = {}) {
-  const trimmedKey = String(apiKey || '').trim();
-  if (!client && !trimmedKey) {
-    return [];
-  }
-  const ai = client || createGeminiClient(trimmedKey);
-  try {
-    const res = await ai.voices.list();
-    const list = Array.isArray(res?.voices) ? res.voices : [];
-    return list
-      .filter((v) => v && v.type !== 'prebuilt' && (v.id || v.key))
-      .map((v) => formatVoiceOutput(v));
-  } catch {
-    return [];
-  }
-}
-
-/**
- * Delete a stored custom voice by ID (`voice_...`).
- *
- * @param {{ voiceId: string, apiKey?: string, client?: { voices: { delete: Function } } }} params
- */
-async function deleteCustomVoice({
-  voiceId,
-  apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '',
-  client,
-}) {
-  if (!isCustomVoiceId(voiceId) || voiceId.startsWith('voicekey_')) {
-    throw new TtsServiceError(
-      'Only stored project voices (voice_...) can be deleted from the server.',
-      { statusCode: 400, code: 'INVALID_VOICE_ID', retryable: false }
-    );
-  }
-  const trimmedKey = String(apiKey || '').trim();
-  if (!client && !trimmedKey) {
-    throw new TtsServiceError(
-      'Server is missing GEMINI_API_KEY.',
-      { statusCode: 503, code: 'MISSING_API_KEY', retryable: true }
-    );
-  }
-  const ai = client || createGeminiClient(trimmedKey);
-  try {
-    await ai.voices.delete(voiceId);
-    return { deleted: true, voiceId };
-  } catch (err) {
-    throw mapVoiceApiError(err, 'Delete custom voice');
-  }
-}
-
-function mapVoiceApiError(err, actionLabel) {
-  if (err instanceof TtsServiceError) return err;
-  const base = mapGeminiError(err);
-  const raw = String(err?.message || '');
-  if (/consent/i.test(raw)) {
-    return new TtsServiceError(
-      'Voice consent check failed: make sure the consent clip clearly speaks the exact consent statement in the same voice as the reference sample.',
-      { statusCode: 400, code: 'CONSENT_VERIFICATION_FAILED', retryable: true }
-    );
-  }
-  if (/permission|not enabled|allowlist|unsupported|FAILED_PRECONDITION/i.test(raw)) {
-    return new TtsServiceError(
-      `${actionLabel} is not enabled on this Gemini API key/project tier yet (${base.message}). You can still try "Design Custom Voice" or prebuilt voices.`,
-      { statusCode: 403, code: 'VOICE_FEATURE_UNAVAILABLE', retryable: false }
-    );
-  }
-  return base;
 }
 
 /**
@@ -993,22 +750,16 @@ module.exports = {
   DEMO_CACHE_DIR,
   VOICE_DEMO_SCRIPT,
   ENGLISH_DEMO_SCRIPT,
-  CONSENT_PHRASE_EN,
   AVAILABLE_VOICES,
   AVAILABLE_VOICE_STYLES,
   AVAILABLE_LANGUAGES,
   AVAILABLE_MODELS,
-  isCustomVoiceId,
   createGeminiClient,
   buildTtsRequest,
   extractAudioChunks,
   synthesizeVoiceOver,
   suggestActingCues,
   generateVoiceDemo,
-  createClonedVoice,
-  createPromptedVoice,
-  listCustomVoices,
-  deleteCustomVoice,
   clearAudioCache,
   mapGeminiError,
   TtsServiceError,

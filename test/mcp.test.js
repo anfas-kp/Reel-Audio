@@ -59,8 +59,8 @@ test('MCP server exposes voiceover tools and catalog resource', async () => {
 
     const catalog = await client.readResource({ uri: 'voiceover://catalog' });
     const parsedCatalog = JSON.parse(catalog.contents[0].text);
-    assert.equal(parsedCatalog.voices.length, 14);
-    assert.equal(parsedCatalog.voiceStyles.length, 10);
+    assert.equal(parsedCatalog.voices.length, 21);
+    assert.equal(parsedCatalog.voiceStyles.length, 13);
   } finally {
     await close();
   }

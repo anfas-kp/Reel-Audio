@@ -26,7 +26,6 @@ const {
   DEFAULT_VOICE,
   DEFAULT_VOICE_STYLE,
   DEFAULT_LANGUAGE,
-  CONSENT_PHRASE_EN,
   AVAILABLE_VOICES,
   AVAILABLE_VOICE_STYLES,
   AVAILABLE_LANGUAGES,
@@ -34,10 +33,6 @@ const {
   synthesizeVoiceOver,
   suggestActingCues,
   generateVoiceDemo,
-  createClonedVoice,
-  createPromptedVoice,
-  listCustomVoices,
-  deleteCustomVoice,
   TtsServiceError,
 } = require('./src/tts');
 
@@ -48,21 +43,13 @@ const {
  * @param {{
  *   synthesizer?: typeof synthesizeVoiceOver,
  *   director?: typeof suggestActingCues,
- *   demoGenerator?: typeof generateVoiceDemo,
- *   voiceCloner?: typeof createClonedVoice,
- *   voiceDesigner?: typeof createPromptedVoice,
- *   customVoiceLister?: typeof listCustomVoices,
- *   voiceDeleter?: typeof deleteCustomVoice
+ *   demoGenerator?: typeof generateVoiceDemo
  * }} [options]
  */
 function createApp({
   synthesizer = synthesizeVoiceOver,
   director = suggestActingCues,
   demoGenerator = generateVoiceDemo,
-  voiceCloner = createClonedVoice,
-  voiceDesigner = createPromptedVoice,
-  customVoiceLister = listCustomVoices,
-  voiceDeleter = deleteCustomVoice,
 } = {}) {
   const app = express();
 
@@ -104,97 +91,7 @@ function createApp({
       voiceStyles: AVAILABLE_VOICE_STYLES,
       languages: AVAILABLE_LANGUAGES,
       models: AVAILABLE_MODELS,
-      consentPhrase: CONSENT_PHRASE_EN,
     });
-  });
-
-  app.get('/api/voices/custom', async (_req, res) => {
-    try {
-      const voices = await customVoiceLister();
-      return res.json({ voices });
-    } catch {
-      return res.json({ voices: [] });
-    }
-  });
-
-  app.post('/api/voices/clone', async (req, res) => {
-    try {
-      const {
-        displayName,
-        sourceAudioBase64,
-        consentAudioBase64,
-        languageCode,
-        store,
-      } = req.body || {};
-      const voice = await voiceCloner({
-        displayName,
-        sourceAudioBase64,
-        consentAudioBase64,
-        languageCode,
-        store,
-      });
-      return res.status(201).json({ voice });
-    } catch (err) {
-      if (err instanceof TtsServiceError) {
-        return res.status(err.statusCode).json({
-          error: err.message,
-          code: err.code,
-          retryable: Boolean(err.retryable),
-        });
-      }
-      return res.status(500).json({
-        error: 'Unable to clone voice right now.',
-        code: 'CLONE_ERROR',
-        retryable: true,
-      });
-    }
-  });
-
-  app.post('/api/voices/design', async (req, res) => {
-    try {
-      const { displayName, description, baseVoice, languageCode } =
-        req.body || {};
-      const voice = await voiceDesigner({
-        displayName,
-        description,
-        baseVoice,
-        languageCode,
-      });
-      return res.status(201).json({ voice });
-    } catch (err) {
-      if (err instanceof TtsServiceError) {
-        return res.status(err.statusCode).json({
-          error: err.message,
-          code: err.code,
-          retryable: Boolean(err.retryable),
-        });
-      }
-      return res.status(500).json({
-        error: 'Unable to design custom voice right now.',
-        code: 'DESIGN_ERROR',
-        retryable: true,
-      });
-    }
-  });
-
-  app.delete('/api/voices/:voiceId', async (req, res) => {
-    try {
-      const result = await voiceDeleter({ voiceId: req.params.voiceId });
-      return res.json(result);
-    } catch (err) {
-      if (err instanceof TtsServiceError) {
-        return res.status(err.statusCode).json({
-          error: err.message,
-          code: err.code,
-          retryable: Boolean(err.retryable),
-        });
-      }
-      return res.status(500).json({
-        error: 'Unable to delete custom voice.',
-        code: 'DELETE_VOICE_ERROR',
-        retryable: true,
-      });
-    }
   });
 
   app.post('/api/parse', (req, res) => {

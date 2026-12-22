@@ -81,6 +81,62 @@ function parseAudioChunk(buffer, mimeType = '') {
 }
 
 /**
+ * Trim excess leading and trailing dead air from 16-bit signed PCM so reel
+ * hooks start immediately without awkward silence, while keeping a short
+ * natural pad around speech boundaries. Pure silence buffers are untouched.
+ *
+ * @param {Buffer} pcmData
+ * @param {{ sampleRate?: number, channels?: number, threshold?: number, leadPadMs?: number, tailPadMs?: number }} [options]
+ * @returns {Buffer}
+ */
+function trimSilenceEdges(
+  pcmData,
+  {
+    sampleRate = DEFAULT_SAMPLE_RATE,
+    channels = DEFAULT_CHANNELS,
+    threshold = 200,
+    leadPadMs = 45,
+    tailPadMs = 110,
+  } = {}
+) {
+  const frameBytes = Math.max(2, channels * 2);
+  const frameCount = Math.floor(pcmData.length / frameBytes);
+  if (frameCount === 0) return pcmData;
+
+  let firstActive = -1;
+  let lastActive = -1;
+
+  for (let frame = 0; frame < frameCount; frame += 1) {
+    let active = false;
+    const base = frame * frameBytes;
+    for (let ch = 0; ch < channels; ch += 1) {
+      if (Math.abs(pcmData.readInt16LE(base + ch * 2)) >= threshold) {
+        active = true;
+        break;
+      }
+    }
+    if (active) {
+      if (firstActive === -1) firstActive = frame;
+      lastActive = frame;
+    }
+  }
+
+  // Leave pure silence unchanged.
+  if (firstActive === -1) return pcmData;
+
+  const leadFrames = Math.round((sampleRate * leadPadMs) / 1000);
+  const tailFrames = Math.round((sampleRate * tailPadMs) / 1000);
+  const startFrame = Math.max(0, firstActive - leadFrames);
+  const endFrame = Math.min(frameCount, lastActive + 1 + tailFrames);
+
+  if (startFrame === 0 && endFrame === frameCount) {
+    return pcmData;
+  }
+
+  return pcmData.subarray(startFrame * frameBytes, endFrame * frameBytes);
+}
+
+/**
  * Apply studio reel loudness normalization and soft-knee peak limiting to
  * 16-bit signed little-endian PCM so quiet whispers/narrations stay clear
  * on phone speakers without clipping peaks.
@@ -188,8 +244,9 @@ function normalizeChunksToWav(chunks, { reelPolish = true } = {}) {
 
   let polished = false;
   if (reelPolish && bitsPerSample === 16) {
-    const nextPcm = polishReelPcm(pcmData);
-    polished = nextPcm !== pcmData;
+    const trimmedPcm = trimSilenceEdges(pcmData, { sampleRate, channels });
+    const nextPcm = polishReelPcm(trimmedPcm);
+    polished = trimmedPcm !== pcmData || nextPcm !== trimmedPcm;
     pcmData = nextPcm;
   }
 
@@ -219,6 +276,7 @@ module.exports = {
   DEFAULT_BITS_PER_SAMPLE,
   parsePcmMimeType,
   parseAudioChunk,
+  trimSilenceEdges,
   polishReelPcm,
   buildWavBuffer,
   normalizeChunksToWav,

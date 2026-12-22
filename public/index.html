@@ -27,26 +27,6 @@
         </div>
       </header>
 
-      <nav class="session-tabs" aria-label="Studio sessions">
-        <button
-          type="button"
-          id="tab-studio"
-          class="session-tab active"
-          aria-selected="true"
-        >
-          Story Studio
-        </button>
-        <button
-          type="button"
-          id="tab-clone"
-          class="session-tab"
-          aria-selected="false"
-        >
-          Voice Cloning Lab
-          <span id="custom-voice-count" class="tab-badge hidden">0</span>
-        </button>
-      </nav>
-
       <main class="studio-main" id="studio-session">
         <section class="editor-panel" aria-labelledby="script-label">
           <div class="panel-header">
@@ -118,6 +98,30 @@
               <button type="button" class="cue-chip" data-cue="[cheerful]">
                 [cheerful]
               </button>
+              <button
+                type="button"
+                class="cue-chip"
+                data-cue="[whispering, trembling]"
+              >
+                [whispering, trembling]
+              </button>
+              <button
+                type="button"
+                class="cue-chip"
+                data-cue="[frantic, breathless]"
+              >
+                [frantic, breathless]
+              </button>
+              <button
+                type="button"
+                class="cue-chip"
+                data-cue="[dry sarcasm, vocal smile]"
+              >
+                [dry sarcasm, vocal smile]
+              </button>
+              <button type="button" class="cue-chip" data-cue="[deadpan punchline]">
+                [deadpan punchline]
+              </button>
               <button type="button" class="cue-chip" data-cue="[hesitant, softly]">
                 [hesitant, softly]
               </button>
@@ -172,6 +176,9 @@
                 <option value="suspense">Mystery / Suspense</option>
                 <option value="witty">Witty / Sarcastic</option>
                 <option value="punchy">Fast Hook / Punchy</option>
+                <option value="survival">Survival Thriller / Diary</option>
+                <option value="comedy">Comedic / Kochi Roast</option>
+                <option value="documentary">True-Fact / Mini-Doc</option>
               </select>
             </div>
 
@@ -201,7 +208,7 @@
                 aria-expanded="false"
                 aria-controls="voice-list-drawer"
               >
-                Browse &amp; demo all 14 voices ▾
+                Browse &amp; demo all 21 voices ▾
               </button>
             </div>
 
@@ -337,210 +344,6 @@
           <audio id="audio-element" preload="metadata"></audio>
         </section>
       </main>
-
-      <section
-        id="cloning-session"
-        class="studio-main hidden"
-        aria-label="Voice Cloning Lab"
-      >
-        <div class="clone-panel">
-          <div class="panel-header">
-            <div>
-              <h2 class="clone-title">Voice Cloning Lab</h2>
-              <p class="clone-subtitle">
-                Create a custom narrator from your own voice recording or a text description, then use it directly in Story Studio.
-              </p>
-            </div>
-            <button type="button" id="back-to-studio-btn" class="text-btn">
-              ← Back to Story Studio
-            </button>
-          </div>
-
-          <div class="clone-mode-tabs" role="tablist">
-            <button
-              type="button"
-              id="mode-replicate-btn"
-              class="mode-tab active"
-              role="tab"
-              aria-selected="true"
-            >
-              Clone from Voice Sample
-            </button>
-            <button
-              type="button"
-              id="mode-design-btn"
-              class="mode-tab"
-              role="tab"
-              aria-selected="false"
-            >
-              Design Custom Voice (Prompt)
-            </button>
-          </div>
-
-          <div id="clone-replicate-form" class="clone-form">
-            <div class="select-grid">
-              <div class="field">
-                <label for="clone-name">Voice name</label>
-                <input
-                  type="text"
-                  id="clone-name"
-                  class="text-input"
-                  maxlength="64"
-                  placeholder="e.g. My Malayalam Story Voice"
-                />
-              </div>
-
-              <div class="field">
-                <label for="clone-language">Primary voice language</label>
-                <select id="clone-language">
-                  <option value="ml-IN" selected>Malayalam (ml-IN)</option>
-                  <option value="en-IN">English (India · en-IN)</option>
-                  <option value="en-US">English (US · en-US)</option>
-                  <option value="en-GB">English (UK · en-GB)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="clip-card">
-              <div class="clip-header">
-                <div>
-                  <strong>1. Reference voice sample (10–25 sec)</strong>
-                  <p class="clip-hint">
-                    Speak naturally in a quiet room — read a short story paragraph or record from a clean mic. Automatically converted to 24 kHz mono WAV.
-                  </p>
-                </div>
-                <span id="source-clip-badge" class="segment-badge">No clip yet</span>
-              </div>
-              <div class="clip-actions">
-                <button type="button" id="rec-source-btn" class="ghost-btn compact-btn">
-                  Record Mic
-                </button>
-                <label class="ghost-btn compact-btn file-label">
-                  Upload Audio
-                  <input
-                    type="file"
-                    id="file-source-input"
-                    accept="audio/*"
-                    class="sr-only"
-                  />
-                </label>
-              </div>
-              <audio id="source-preview-audio" class="clip-audio hidden" controls></audio>
-            </div>
-
-            <div class="clip-card">
-              <div class="clip-header">
-                <div>
-                  <strong>2. Mandatory spoken consent clip</strong>
-                  <p class="clip-hint">
-                    Gemini requires the <strong>same speaker</strong> to read this exact consent statement aloud:
-                  </p>
-                </div>
-                <span id="consent-clip-badge" class="segment-badge">No clip yet</span>
-              </div>
-              <blockquote id="consent-phrase-text" class="consent-quote">
-                "I am the owner of this voice and I consent to Google using this voice to create a synthetic voice model."
-              </blockquote>
-              <div class="clip-actions">
-                <button type="button" id="rec-consent-btn" class="ghost-btn compact-btn">
-                  Record Consent
-                </button>
-                <label class="ghost-btn compact-btn file-label">
-                  Upload Consent
-                  <input
-                    type="file"
-                    id="file-consent-input"
-                    accept="audio/*"
-                    class="sr-only"
-                  />
-                </label>
-              </div>
-              <audio id="consent-preview-audio" class="clip-audio hidden" controls></audio>
-            </div>
-
-            <label class="polish-toggle clone-store-row">
-              <input type="checkbox" id="clone-store" checked />
-              <span>Save voice on Google AI project (1-year TTL; uncheck for 7-day private key)</span>
-            </label>
-
-            <button type="button" id="create-clone-btn" class="primary-btn">
-              Create Cloned Voice
-            </button>
-          </div>
-
-          <div id="clone-design-form" class="clone-form hidden">
-            <div class="select-grid select-grid-3">
-              <div class="field">
-                <label for="design-name">Custom voice name</label>
-                <input
-                  type="text"
-                  id="design-name"
-                  class="text-input"
-                  maxlength="64"
-                  placeholder="e.g. Rainy Night Narrator"
-                />
-              </div>
-
-              <div class="field">
-                <label for="design-language">Primary language</label>
-                <select id="design-language">
-                  <option value="ml-IN" selected>Malayalam (ml-IN)</option>
-                  <option value="en-IN">English (India · en-IN)</option>
-                  <option value="en-US">English (US · en-US)</option>
-                  <option value="en-GB">English (UK · en-GB)</option>
-                </select>
-              </div>
-
-              <div class="field">
-                <label for="design-base-voice">Remix base voice (optional)</label>
-                <select id="design-base-voice">
-                  <option value="">None (from scratch)</option>
-                  <option value="Charon">Charon</option>
-                  <option value="Algieba">Algieba</option>
-                  <option value="Enceladus">Enceladus</option>
-                  <option value="Algenib">Algenib</option>
-                  <option value="Alnilam">Alnilam</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="design-prompt">Voice personality &amp; timbre prompt</label>
-              <textarea
-                id="design-prompt"
-                class="script-editor design-textarea"
-                rows="3"
-                placeholder="e.g. Warm 32-year-old male storyteller with a calm, grounded baritone and unhurried pacing."
-              ></textarea>
-            </div>
-
-            <button type="button" id="create-design-btn" class="primary-btn">
-              Create Custom Voice
-            </button>
-          </div>
-
-          <div id="clone-status-box" class="progress-box hidden" role="status">
-            <span id="clone-status-text">Creating custom voice…</span>
-          </div>
-
-          <div id="clone-error-box" class="error-box hidden" role="alert">
-            <div class="error-copy">
-              <strong>Voice cloning could not complete</strong>
-              <p id="clone-error-msg"></p>
-            </div>
-          </div>
-        </div>
-
-        <div class="clone-panel">
-          <div class="panel-header">
-            <h3 class="panel-title">Your custom &amp; cloned voices</h3>
-            <button type="button" id="refresh-custom-voices-btn" class="text-btn">
-              Refresh
-            </button>
-          </div>
-          <div id="custom-voices-list" class="custom-voices-list"></div>
-        </div>
-      </section>
     </div>
 
     <script src="/app.js"></script>

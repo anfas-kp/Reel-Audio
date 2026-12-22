@@ -156,6 +156,39 @@ const AVAILABLE_VOICE_STYLES = [
       'Fast, punchy, high-energy Kerala Malayalam hook delivery. Crisp articulation, upbeat momentum, and strong presence that cuts cleanly over background music.',
     wordsPerSecond: 2.65,
   },
+  {
+    id: 'survival',
+    label: 'Survival Thriller / Diary',
+    description:
+      'Raw, close-mic lone-survivor monologue with trembling whispers, heavy breaths, panic peaks, and exhausted pauses.',
+    distance:
+      'Ultra close-mic audio-diary confession, like a lone survivor whispering their final recording into a handheld mic.',
+    direction:
+      'Gritty, weathered, deeply vulnerable survival-thriller storytelling in natural Kerala Malayalam. Start quiet and ominous, weave in heavy breaths, trembling whispers, and tense pauses before reveals, let brief panic spikes crack with urgency, then fall back to weary, somber resignation.',
+    wordsPerSecond: 1.8,
+  },
+  {
+    id: 'comedy',
+    label: 'Comedic / Kochi Roast',
+    description:
+      'Fast-talking, cheeky Central Kerala buddy comedy with bright energy, micro-pauses before punchlines, and playful character shifts.',
+    distance:
+      'Close friend roasting people over tea in Kochi — energetic, quick-witted, and talking right to camera.',
+    direction:
+      'High-energy, bright, sarcastic colloquial Central Kerala Malayalam comedy reel narration. Keep the cadence snappy and bouncy with subtle vocal smiles, crisp micro-pauses right before punchlines, and playful pitch shifts for quick character impressions.',
+    wordsPerSecond: 2.6,
+  },
+  {
+    id: 'documentary',
+    label: 'True-Fact / Mini-Doc',
+    description:
+      'Crisp, curiosity-driven mini-movie explainer pacing for true facts, history, and 3D story shorts.',
+    distance:
+      'Focused documentary narrator guiding the viewer through a surprising true story.',
+    direction:
+      'Crisp, intriguing, well-paced documentary storytelling in natural Kerala Malayalam. Lead with curiosity, articulate key facts and numbers clearly, place clean brief beats before twists, and keep authority warm and accessible.',
+    wordsPerSecond: 2.25,
+  },
 ];
 
 const VOICE_STYLE_MAP = new Map(AVAILABLE_VOICE_STYLES.map((s) => [s.id, s]));
@@ -434,7 +467,10 @@ function buildSegmentStyle(cue, text, options = {}) {
   const totalSegments = Number.isInteger(options.totalSegments) ? options.totalSegments : 1;
 
   const styleDirection = lang.isEnglish
-    ? stylePreset.direction.replace(/colloquial Kerala Malayalam/gi, 'storytelling English')
+    ? stylePreset.direction.replace(
+        /(?:(?:natural|colloquial)\s+)?(?:Central\s+)?Kerala Malayalam/gi,
+        'storytelling English'
+      )
     : stylePreset.direction;
 
   const notes = [

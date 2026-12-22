@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
   buildWavBuffer,
   parseAudioChunk,
+  trimSilenceEdges,
   polishReelPcm,
   normalizeChunksToWav,
 } = require('../src/wav');
@@ -80,4 +81,26 @@ test('polishReelPcm levels quiet speech without clipping peaks and leaves silenc
 
   assert.equal(maxAbs > 3200, true);
   assert.equal(maxAbs <= Math.round(32767 * 0.9), true);
+});
+
+test('trimSilenceEdges strips excess dead air while preserving natural boundary pads and pure silence', () => {
+  const silent = Buffer.alloc(2400);
+  assert.equal(trimSilenceEdges(silent), silent);
+
+  // 500ms lead silence + 200ms tone + 500ms tail silence at 24kHz mono
+  const sampleRate = 24000;
+  const lead = Buffer.alloc(Math.round(sampleRate * 0.5) * 2);
+  const body = Buffer.alloc(Math.round(sampleRate * 0.2) * 2);
+  for (let i = 0; i < body.length / 2; i += 1) {
+    body.writeInt16LE(Math.round(Math.sin(i / 10) * 6000), i * 2);
+  }
+  const tail = Buffer.alloc(Math.round(sampleRate * 0.5) * 2);
+  const full = Buffer.concat([lead, body, tail]);
+
+  const trimmed = trimSilenceEdges(full, { sampleRate, channels: 1 });
+  // Expect ~45ms lead + 200ms body + ~110ms tail = ~355ms (well below 1200ms, above 200ms)
+  const expectedMin = body.length;
+  const expectedMax = Math.round(sampleRate * 0.45) * 2;
+  assert.equal(trimmed.length > expectedMin, true);
+  assert.equal(trimmed.length < expectedMax, true);
 });

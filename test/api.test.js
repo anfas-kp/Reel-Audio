@@ -15,10 +15,6 @@ const {
   synthesizeVoiceOver,
   suggestActingCues,
   generateVoiceDemo,
-  createClonedVoice,
-  createPromptedVoice,
-  listCustomVoices,
-  deleteCustomVoice,
   TtsServiceError,
 } = require('../src/tts');
 
@@ -45,10 +41,26 @@ test('GET /api/health returns default script, voice styles, and hides API key va
     assert.equal(data.defaultScript, DEFAULT_SCRIPT);
     assert.equal(data.defaultVoice, 'Charon');
     assert.equal(
-      ['Algieba', 'Enceladus', 'Umbriel', 'Algenib', 'Alnilam', 'Iapetus', 'Schedar', 'Achird']
-        .every((id) => data.voices.some((v) => v.id === id)),
+      [
+        'Algieba',
+        'Enceladus',
+        'Umbriel',
+        'Algenib',
+        'Alnilam',
+        'Iapetus',
+        'Schedar',
+        'Achird',
+        'Sadachbia',
+        'Zubenelgenubi',
+        'Pulcherrima',
+        'Rasalgethi',
+        'Sadaltager',
+        'Sulafat',
+        'Gacrux',
+      ].every((id) => data.voices.some((v) => v.id === id)),
       true
     );
+    assert.equal('consentPhrase' in data, false);
     assert.equal(data.defaultVoiceStyle, 'calm');
     assert.equal(Array.isArray(data.voiceStyles), true);
     assert.deepEqual(
@@ -64,6 +76,9 @@ test('GET /api/health returns default script, voice styles, and hides API key va
         'suspense',
         'witty',
         'punchy',
+        'survival',
+        'comedy',
+        'documentary',
       ]
     );
     assert.equal(typeof data.apiKeyConfigured, 'boolean');
@@ -489,161 +504,77 @@ test('synthesizeVoiceOver and generateVoiceDemo support English scripts and en-I
   }
 });
 
-test('createClonedVoice, createPromptedVoice, custom voice synthesis, and cloning REST endpoints', async () => {
+test('cloning endpoints are removed and new survival/comedy styles & voices synthesize cleanly', async () => {
   const sampleWav = buildWavBuffer(Buffer.alloc(2400), { sampleRate: 24000 });
   const sampleB64 = sampleWav.toString('base64');
-  const createdPayloads = [];
   const synthReqs = [];
-
-  const mockVoiceClient = {
-    voices: {
-      async create(payload) {
-        createdPayloads.push(payload);
-        if (payload.voice.type === 'replicated') {
-          return payload.store
-            ? {
-                id: 'voice_clone123',
-                display_name: payload.voice.display_name,
-                type: 'replicated',
-                language_code: payload.voice.language_code,
-              }
-            : {
-                key: 'voicekey_temp456',
-                type: 'replicated',
-                language_code: payload.voice.language_code,
-              };
-        }
+  const mockClient = {
+    models: {
+      async generateContent(req) {
+        synthReqs.push(req);
         return {
-          id: 'voice_design789',
-          display_name: payload.voice.display_name,
-          type: 'prompted',
-          prompted: payload.voice.prompted,
-        };
-      },
-      async list() {
-        return {
-          voices: [
-            { id: 'voice_clone123', display_name: 'My Voice', type: 'replicated' },
-            { id: 'Charon', display_name: 'Charon', type: 'prebuilt' },
+          candidates: [
+            {
+              content: {
+                parts: [{ inlineData: { mimeType: 'audio/wav', data: sampleB64 } }],
+              },
+            },
           ],
         };
-      },
-      async delete(id) {
-        return { deleted: id };
       },
     },
   };
 
-  // Rejects non-WAV input
-  await assert.rejects(
-    () =>
-      createClonedVoice({
-        displayName: 'Bad Audio',
-        sourceAudioBase64: Buffer.from('not-a-wav-file-at-all-00000000000000000000').toString('base64'),
-        consentAudioBase64: sampleB64,
-        client: mockVoiceClient,
-      }),
-    (err) => err instanceof TtsServiceError && err.code === 'INVALID_CLONE_AUDIO'
+  await synthesizeVoiceOver({
+    script: '[whispering, trembling] ഇരുപത് ദിവസം മുമ്പ്... ഇവിടെ സോംബികൾ വന്നു.',
+    voiceName: 'Rasalgethi',
+    voiceStyle: 'survival',
+    client: mockClient,
+  });
+  await synthesizeVoiceOver({
+    script: '[dry sarcasm, vocal smile] ഈ നാട്ടിൽ ആർക്കും പണിയില്ല... പക്ഷേ എല്ലാവരും ബിസിയാ.',
+    voiceName: 'Sadachbia',
+    voiceStyle: 'comedy',
+    client: mockClient,
+  });
+
+  assert.equal(
+    synthReqs[0].config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,
+    'Rasalgethi'
+  );
+  assert.match(
+    synthReqs[0].contents[0].parts[0].speechMetadata.style,
+    /Survival Thriller \/ Diary/i
+  );
+  assert.equal(
+    synthReqs[1].config.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName,
+    'Sadachbia'
+  );
+  assert.match(
+    synthReqs[1].contents[0].parts[0].speechMetadata.style,
+    /Comedic \/ Kochi Roast/i
   );
 
-  const cloned = await createClonedVoice({
-    displayName: 'My Voice',
-    sourceAudioBase64: sampleB64,
-    consentAudioBase64: sampleB64,
-    languageCode: 'ml-IN',
-    store: true,
-    client: mockVoiceClient,
-  });
-  assert.equal(cloned.id, 'voice_clone123');
-  assert.equal(cloned.stored, true);
-  assert.equal(createdPayloads[0].voice.type, 'replicated');
-  assert.equal(createdPayloads[0].voice.replicated.source_audio.mime_type, 'audio/wav');
-
-  const designed = await createPromptedVoice({
-    displayName: 'Rainy Narrator',
-    description: 'Warm calm male Kerala storyteller',
-    baseVoice: 'Charon',
-    client: mockVoiceClient,
-  });
-  assert.equal(designed.id, 'voice_design789');
-  assert.equal(createdPayloads[1].store, true);
-
-  const customList = await listCustomVoices({ client: mockVoiceClient });
-  assert.equal(customList.length, 1);
-  assert.equal(customList[0].id, 'voice_clone123');
-
-  // Synthesize using the custom voice ID directly via speechConfig.voiceConfig.voice
-  await synthesizeVoiceOver({
-    script: DEFAULT_SCRIPT,
-    voiceName: 'voice_clone123',
-    client: {
-      models: {
-        async generateContent(req) {
-          synthReqs.push(req);
-          return {
-            candidates: [
-              {
-                content: {
-                  parts: [
-                    { inlineData: { mimeType: 'audio/wav', data: sampleB64 } },
-                  ],
-                },
-              },
-            ],
-          };
-        },
-      },
-    },
-  });
-  assert.deepEqual(synthReqs[0].config.speechConfig.voiceConfig, {
-    voice: 'voice_clone123',
-  });
-
-  const { server, baseUrl } = await startTestServer({
-    voiceCloner: (args) =>
-      createClonedVoice({ ...args, client: mockVoiceClient }),
-    voiceDesigner: (args) =>
-      createPromptedVoice({ ...args, client: mockVoiceClient }),
-    customVoiceLister: () => listCustomVoices({ client: mockVoiceClient }),
-    voiceDeleter: (args) =>
-      deleteCustomVoice({ ...args, client: mockVoiceClient }),
-  });
-
+  const { server, baseUrl } = await startTestServer();
   try {
+    const customRes = await fetch(`${baseUrl}/api/voices/custom`);
+    assert.equal(customRes.status, 404);
     const cloneRes = await fetch(`${baseUrl}/api/voices/clone`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        displayName: 'Studio Clone',
-        sourceAudioBase64: sampleB64,
-        consentAudioBase64: sampleB64,
-        languageCode: 'ml-IN',
-        store: false,
-      }),
+      body: JSON.stringify({}),
     });
-    assert.equal(cloneRes.status, 201);
-    const cloneBody = await cloneRes.json();
-    assert.equal(cloneBody.voice.id, 'voicekey_temp456');
-
+    assert.equal(cloneRes.status, 404);
     const designRes = await fetch(`${baseUrl}/api/voices/design`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        displayName: 'Warm Prompt',
-        description: 'Calm storyteller',
-      }),
+      body: JSON.stringify({}),
     });
-    assert.equal(designRes.status, 201);
-
-    const listRes = await fetch(`${baseUrl}/api/voices/custom`);
-    assert.equal(listRes.status, 200);
-    const listBody = await listRes.json();
-    assert.equal(listBody.voices.length, 1);
-
+    assert.equal(designRes.status, 404);
     const delRes = await fetch(`${baseUrl}/api/voices/voice_clone123`, {
       method: 'DELETE',
     });
-    assert.equal(delRes.status, 200);
+    assert.equal(delRes.status, 404);
   } finally {
     server.close();
   }
