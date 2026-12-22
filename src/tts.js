@@ -135,6 +135,31 @@ const AVAILABLE_VOICES = [
     label: 'Zephyr (Bright)',
     description: 'Crisp, expressive conversational voice',
   },
+  {
+    id: 'Laomedeia',
+    label: 'Laomedeia (Upbeat High-Pitch)',
+    description: 'High-energy, bright, higher-pitched voice for viral hooks & fast reels',
+  },
+  {
+    id: 'Leda',
+    label: 'Leda (Youthful High-Pitch)',
+    description: 'Youthful, lively, higher-pitched voice for engaging story shorts & young leads',
+  },
+  {
+    id: 'Autonoe',
+    label: 'Autonoe (Bright Engaging)',
+    description: 'Crisp, vibrant, expressive voice that cuts cleanly over reel music',
+  },
+  {
+    id: 'Achernar',
+    label: 'Achernar (Soft High-Pitch)',
+    description: 'Airy, delicate higher-pitched voice for emotional twists & soft whispers',
+  },
+  {
+    id: 'Aoede',
+    label: 'Aoede (Breezy Storyteller)',
+    description: 'Effortless, upbeat creator-style voice for fast conversational reels',
+  },
 ];
 
 const AVAILABLE_MODELS = [

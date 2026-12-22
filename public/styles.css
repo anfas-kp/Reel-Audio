@@ -727,7 +727,30 @@ body {
 
 .playback-controls {
   display: flex;
+  align-items: center;
   gap: 8px;
+}
+
+.speed-select {
+  min-height: 46px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-editor);
+  color: var(--text-primary);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.speed-select:focus {
+  outline: none;
+  border-color: var(--accent-amber);
+}
+
+.pitch-lift-toggle {
+  font-size: 0.8rem;
+  color: var(--text-muted);
 }
 
 .secondary-btn,
@@ -822,7 +845,7 @@ body {
 
   .playback-controls {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr auto;
   }
 
   .download-btn {

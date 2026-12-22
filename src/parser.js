@@ -189,6 +189,17 @@ const AVAILABLE_VOICE_STYLES = [
       'Crisp, intriguing, well-paced documentary storytelling in natural Kerala Malayalam. Lead with curiosity, articulate key facts and numbers clearly, place clean brief beats before twists, and keep authority warm and accessible.',
     wordsPerSecond: 2.25,
   },
+  {
+    id: 'viral-hook',
+    label: 'Viral High-Energy Story',
+    description:
+      'Fast, brighter, scroll-stopping pacing with tight pauses built to make mystery & drama reels instantly gripping.',
+    distance:
+      'Energetic creator leaning into the mic, hooking the listener on the very first word.',
+    direction:
+      'Fast, bright, attractive, high-engagement storytelling in natural Kerala Malayalam. Use an energetic slightly lifted pitch, crisp articulation, tight punchy pauses before reveals, and lively momentum that holds attention from the first second to the final twist.',
+    wordsPerSecond: 2.75,
+  },
 ];
 
 const VOICE_STYLE_MAP = new Map(AVAILABLE_VOICE_STYLES.map((s) => [s.id, s]));

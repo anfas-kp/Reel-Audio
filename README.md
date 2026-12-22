@@ -85,7 +85,7 @@ You can also run [mcp-server.js](mcp-server.js) locally inside **Claude Desktop*
 ```
 
 Exposed MCP tools & resource:
-- `list_voice_options` — lists all 21 narrator voices, 13 storytelling styles, models, and `[pause]`/`[sigh]` tags
+- `list_voice_options` — lists all 26 narrator voices, 14 storytelling styles, models, and `[pause]`/`[sigh]` tags
 - `preview_script_beats` — parses `[acting cues]` and estimates reel duration
 - `suggest_acting_cues` — auto-directs cues on raw Malayalam scripts without altering words
 - `generate_malayalam_voiceover` — generates a 24 kHz `.wav` file on disk in `outputs/`

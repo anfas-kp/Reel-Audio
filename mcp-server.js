@@ -136,7 +136,7 @@ function createVoiceOverMcpServer({
     {
       title: 'List Malayalam Narrator Voices & Styles',
       description:
-        'List all supported Gemini TTS narrator voices, storytelling voice styles (calm, emotional, inspirational, goosebump, speech, conversational, poetic, suspense, witty, punchy, survival, comedy, documentary), models, and inline bracket tags like [pause] or [sigh]. Call this before generating audio if you are unsure which voice or style ID to pass.',
+        'List all supported Gemini TTS narrator voices, storytelling voice styles (calm, emotional, inspirational, goosebump, speech, conversational, poetic, suspense, witty, punchy, survival, comedy, documentary, viral-hook), models, and inline bracket tags like [pause] or [sigh]. Call this before generating audio if you are unsure which voice or style ID to pass.',
       annotations: { readOnlyHint: true },
     },
     async () =>

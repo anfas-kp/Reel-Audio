@@ -57,6 +57,11 @@ test('GET /api/health returns default script, voice styles, and hides API key va
         'Sadaltager',
         'Sulafat',
         'Gacrux',
+        'Laomedeia',
+        'Leda',
+        'Autonoe',
+        'Achernar',
+        'Aoede',
       ].every((id) => data.voices.some((v) => v.id === id)),
       true
     );
@@ -79,6 +84,7 @@ test('GET /api/health returns default script, voice styles, and hides API key va
         'survival',
         'comedy',
         'documentary',
+        'viral-hook',
       ]
     );
     assert.equal(typeof data.apiKeyConfigured, 'boolean');

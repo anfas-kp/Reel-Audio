@@ -179,6 +179,7 @@
                 <option value="survival">Survival Thriller / Diary</option>
                 <option value="comedy">Comedic / Kochi Roast</option>
                 <option value="documentary">True-Fact / Mini-Doc</option>
+                <option value="viral-hook">Viral High-Energy Story</option>
               </select>
             </div>
 
@@ -208,7 +209,7 @@
                 aria-expanded="false"
                 aria-controls="voice-list-drawer"
               >
-                Browse &amp; demo all 21 voices ▾
+                Browse &amp; demo all 26 voices ▾
               </button>
             </div>
 
@@ -330,7 +331,23 @@
               <button type="button" id="replay-btn" class="ghost-btn">
                 Replay
               </button>
+              <select
+                id="speed-select"
+                class="speed-select"
+                aria-label="Playback speed"
+                title="Preview playback speed"
+              >
+                <option value="0.9">0.9×</option>
+                <option value="1" selected>1.0×</option>
+                <option value="1.1">1.1×</option>
+                <option value="1.15">1.15×</option>
+                <option value="1.2">1.2×</option>
+              </select>
             </div>
+            <label class="polish-toggle pitch-lift-toggle" title="Allow subtle pitch lift when speeding up playback (like Reels/Shorts)">
+              <input type="checkbox" id="pitch-lift-toggle" />
+              <span>Pitch lift</span>
+            </label>
             <button type="button" id="download-btn" class="download-btn">
               Download WAV
             </button>

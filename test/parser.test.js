@@ -138,6 +138,11 @@ test('handles untagged scripts with warm conversational or chosen voiceStyle del
   });
   assert.match(docStyle, /True-Fact \/ Mini-Doc/i);
 
+  const viralStyle = buildSegmentStyle(null, parsed.segments[0].text, {
+    voiceStyle: 'viral-hook',
+  });
+  assert.match(viralStyle, /Viral High-Energy Story/i);
+
   const enComedy = buildSegmentStyle(null, 'Everyone is super busy.', {
     language: 'en-US',
     voiceStyle: 'comedy',

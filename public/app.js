@@ -86,6 +86,12 @@ const VOICE_STYLE_META = {
     description:
       'Crisp, curiosity-driven mini-movie explainer pacing for true facts, history, and 3D story shorts.',
   },
+  'viral-hook': {
+    label: 'Viral High-Energy Story',
+    wps: 2.75,
+    description:
+      'Fast, brighter, scroll-stopping pacing with tight pauses built to make mystery & drama reels instantly gripping.',
+  },
 };
 
 const INLINE_VOCAL_TAGS = new Set([
@@ -213,6 +219,31 @@ const DEFAULT_VOICES = [
     label: 'Zephyr (Bright)',
     description: 'Crisp, expressive conversational voice',
   },
+  {
+    id: 'Laomedeia',
+    label: 'Laomedeia (Upbeat High-Pitch)',
+    description: 'High-energy, bright, higher-pitched voice for viral hooks & fast reels',
+  },
+  {
+    id: 'Leda',
+    label: 'Leda (Youthful High-Pitch)',
+    description: 'Youthful, lively, higher-pitched voice for engaging story shorts & young leads',
+  },
+  {
+    id: 'Autonoe',
+    label: 'Autonoe (Bright Engaging)',
+    description: 'Crisp, vibrant, expressive voice that cuts cleanly over reel music',
+  },
+  {
+    id: 'Achernar',
+    label: 'Achernar (Soft High-Pitch)',
+    description: 'Airy, delicate higher-pitched voice for emotional twists & soft whispers',
+  },
+  {
+    id: 'Aoede',
+    label: 'Aoede (Breezy Storyteller)',
+    description: 'Effortless, upbeat creator-style voice for fast conversational reels',
+  },
 ];
 
 const scriptInput = document.getElementById('script-input');
@@ -255,6 +286,8 @@ const totalTimeEl = document.getElementById('total-time');
 const seekSlider = document.getElementById('seek-slider');
 const playPauseBtn = document.getElementById('play-pause-btn');
 const replayBtn = document.getElementById('replay-btn');
+const speedSelect = document.getElementById('speed-select');
+const pitchLiftToggle = document.getElementById('pitch-lift-toggle');
 const downloadBtn = document.getElementById('download-btn');
 const takesHistoryEl = document.getElementById('takes-history');
 const takesListEl = document.getElementById('takes-list');
@@ -522,10 +555,21 @@ function syncWaveformProgress(ratio) {
   });
 }
 
+function applyPlaybackSettings() {
+  const rate = Number(speedSelect?.value) || 1;
+  const allowPitchLift = Boolean(pitchLiftToggle?.checked);
+  const preservePitch = !allowPitchLift;
+  audioEl.playbackRate = rate;
+  audioEl.preservesPitch = preservePitch;
+  if ('mozPreservesPitch' in audioEl) audioEl.mozPreservesPitch = preservePitch;
+  if ('webkitPreservesPitch' in audioEl) audioEl.webkitPreservesPitch = preservePitch;
+}
+
 function activateTake(take, autoPlay = false) {
   currentTake = take;
   audioEl.src = take.url;
   audioEl.load();
+  applyPlaybackSettings();
 
   buildWaveformFromWav(take.blob);
   syncWaveformProgress(0);
@@ -1008,8 +1052,16 @@ playPauseBtn.addEventListener('click', () => {
 replayBtn.addEventListener('click', () => {
   if (!currentTake) return;
   audioEl.currentTime = 0;
+  applyPlaybackSettings();
   audioEl.play().catch(() => {});
 });
+
+if (speedSelect) {
+  speedSelect.addEventListener('change', applyPlaybackSettings);
+}
+if (pitchLiftToggle) {
+  pitchLiftToggle.addEventListener('change', applyPlaybackSettings);
+}
 
 downloadBtn.addEventListener('click', () => {
   if (!currentTake) return;
